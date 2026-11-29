@@ -11,7 +11,8 @@
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs --open",
     "start": "node scripts/build.mjs && node scripts/serve.mjs --open",
-    "test": "playwright test"
+    "test": "playwright test",
+    "tags": "node scripts/tags.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.65.0"
