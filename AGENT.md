@@ -47,7 +47,7 @@ additions tidy and readable, and say what you changed.
 | `setCircuit(text, note, {fit})` | replaces the circuit, keeping the view (`fit:true` re-centers). Undoable. Accepts XML or the classic Falstad text format. If nothing could be read, it leaves the circuit unchanged and returns `ok:false` |
 | `changes()` | `{added:[lines], removed:[lines]}` since you last looked. A changed value shows up as one removed and one added line |
 | `probe(target)` | `id` → full part info. `'label'` → voltage at a labeled node. `'net 3'` → net voltage. `{x,y}` → voltage at that grid point |
-| `record(signals, seconds, {settle, maxPoints})` | promise. Skips `settle` seconds first (start-up transients, coupling caps charging), then records `seconds` of *simulated* time and returns, per signal, stats (min, max, mean, pp, rms, first, last, freq) plus up to `maxPoints` (default 200) samples. Use `maxPoints:0` for stats only |
+| `record(signals, seconds, {settle, maxPoints, timeout})` | promise. Skips `settle` seconds first (start-up transients, coupling caps charging), then records `seconds` of *simulated* time and returns, per signal, stats (min, max, mean, pp, rms, first, last, freq) plus up to `maxPoints` (default 200) samples. Use `maxPoints:0` for stats only. `timeout` = give up after that many seconds of real time |
 | `run()`, `pause()`, `reset()`, `step(n)` | simulation control. `reset()` also clears a convergence error |
 | `fit()` | centers and zooms the view on the whole circuit |
 | `highlight(ids)`, `clearHighlight()` | select parts on the canvas |
@@ -55,6 +55,7 @@ additions tidy and readable, and say what you changed.
 | `showLabels(on, {nets})` | overlay: `#id` in yellow at each part, net numbers `n3` in blue at each post |
 | `say(text)`, `unsay()` | a note box on the canvas, signed "Claude" |
 | `activity(n)` | recent actions: `{t, who: 'agent'|'human', what}` |
+| `screenshot()` | the canvas (circuit, scopes, overlay, note) as PNG: `{mimeType, width, height, data}` with base64 `data` |
 
 **Signals** for `record`: `'V(out)'` (labeled node), `'V(#4)'` (voltage across part 4),
 `'I(#4)'` (current through part 4), `'net 3'`, `{x:256, y:176}`, `{part:4, post:1}`.
@@ -62,6 +63,29 @@ additions tidy and readable, and say what you changed.
 **IDs** are positions in the parts list, the same numbers the overlay shows. They shift when
 parts are added or deleted, so re-read them after every edit. In the XML they count element
 lines only. Model and subcircuit definitions (`<mm .../>`, `<ccm>…</ccm>`) are not parts.
+
+## MCP tools
+
+With the `duplexlab` helper (see the README), the same API comes as MCP tools. Arguments are
+named; everything else above applies unchanged.
+
+| Tool | Agent API |
+|---|---|
+| `status` | `status()` |
+| `get_circuit` | `getCircuit()` (returns the XML as text) |
+| `changes` | `changes()` |
+| `set_circuit {xml, note?, fit?}` | `setCircuit(xml, note, {fit})` |
+| `parts {wires?}` | `parts({wires})` |
+| `probe {target}` | `probe(target)` |
+| `record {signals, seconds, settle?, maxPoints?, timeout?}` | `record(signals, seconds, {settle, maxPoints, timeout})`; `timeout` defaults to 120 s |
+| `control {action, n?}` | `run()`, `pause()`, `reset()`, `step(n)`, `fit()` |
+| `highlight {ids}` | `highlight(ids)`; an empty list → `clearHighlight()` |
+| `say {text}` | `say(text)`; empty text → `unsay()` |
+| `scope {id}` / `scope {clear: true}` | `scope(id)` / `clearScopes()` |
+| `screenshot {labels?, nets?}` | `screenshot()` as an image; `labels`/`nets` turn on `showLabels` for this one shot |
+
+If no page is connected, a tool waits a few seconds and then says which URL to open. Keep the
+DuplexLab tab visible during `record`: browsers slow down background tabs.
 
 ## Circuit XML
 

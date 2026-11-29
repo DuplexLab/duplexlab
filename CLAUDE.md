@@ -26,9 +26,11 @@ checkout without committing it in the fork.
 
 ```
 circuitjs/        submodule → DuplexLab/circuitjs1 (duplexlab branch)
-agent/            the in-page agent API (window.agent), loaded next to CircuitJS
-scripts/          build.mjs (assembles dist/), serve.mjs (static server, until the helper serves)
-helper/           local program: serves the page, provides the MCP endpoint, bridges to the page (planned)
+agent/            agent.js: the in-page agent API (window.agent); bridge.js: the page's link to the helper
+helper/           the `duplexlab` program (TypeScript in src/, tsc → helper/dist/, not committed):
+                  serves dist/, WebSocket bridge to the page (/bridge), MCP server over stdio
+scripts/          build.mjs (assembles dist/, compiles the helper), serve.mjs (plain static server
+                  for the tests; no bridge, no MCP)
 tests/            Playwright tests (*.spec.ts) that drive the page through window.agent
 examples/         firmware and circuit examples
 reference/        generated reference data (e.g. part-tags.json)
@@ -63,15 +65,22 @@ AGENT.md          the agent's manual: workflow, API, circuit XML, part cheat she
   definitions appear in the XML but aren't parts. Permanent IDs and designators are planned.
 - Text parts resize on first draw: take any "seen" snapshot after one frame.
 - `iframe.html` must exist (it can be an empty page); the sidebar loads it.
+- The helper's stdout is the MCP channel: log to stderr only (`helper/src/log.ts`).
+- The bridge only runs in pages the helper serves (it injects `window.DUPLEXLAB_BRIDGE`), and
+  the helper accepts `/bridge` only with an Origin of its own `http://localhost:<port>`.
+- Browsers throttle timers in background tabs, and CircuitJS runs on `setInterval`: in a hidden
+  tab the simulation crawls, so `record` has a real-time `timeout`.
 
 ## Commands
 
 ```
-npm start                     # fresh clone: init submodule, build CircuitJS + dist/, serve on :8765, open browser
-npm run build                 # build into dist/ (node scripts/build.mjs --no-cjs: reassemble only)
-npm run serve                 # serve dist/ without rebuilding
-npm ci && npx playwright install chromium   # once, for the tests
-npm test                      # Playwright tests against dist/ (serves on :8766; DUPLEXLAB_TEST_PORT to change)
+npm start                     # fresh clone: init submodule, npm ci, build everything, run the helper (:8765, opens browser)
+npm run build                 # CircuitJS + dist/ + helper/dist/ (node scripts/build.mjs --no-cjs: skip CircuitJS)
+node helper/dist/main.js      # the helper alone (--port, --no-open, --no-mcp); MCP on stdio
+npm run serve                 # serve dist/ without the helper
+npm ci && npx playwright install chromium   # once, for the tests (and after dependency changes)
+npm test                      # Playwright tests against dist/ (serves on :8766, DUPLEXLAB_TEST_PORT; the helper test
+                              # spawns the helper on :8782, DUPLEXLAB_HELPER_TEST_PORT)
 npx playwright test tank      # one spec file; tests/README.md lists what each spec checks
 npm run tags                  # regenerate reference/part-tags.json from the bundled example circuits
 ```
