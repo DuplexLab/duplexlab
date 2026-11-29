@@ -1,0 +1,19 @@
+{
+  "name": "duplexlab",
+  "version": "0.1.0",
+  "description": "Collaborative circuit simulation for engineers and AI agents. Built on CircuitJS, integrated via MCP.",
+  "private": true,
+  "type": "module",
+  "license": "GPL-2.0-or-later",
+  "repository": "github:DuplexLab/duplexlab",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "serve": "node scripts/serve.mjs --open",
+    "start": "node scripts/build.mjs && node scripts/serve.mjs --open",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.65.0"
+  }
+}

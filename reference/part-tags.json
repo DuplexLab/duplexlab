@@ -1,0 +1,1007 @@
+{
+ "mm|MosfetElm": {
+  "line": "<mm nm=\"old-mosfet\" f=\"0\" vt=\"3.25\" be=\"0.02\" sb=\"0\" dsy=\"1\" bd=\"0\" bt=\"0\" sbd=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 14
+ },
+ "f|MosfetElm": {
+  "line": "<f x=\"352 416 464 416\" f=\"2\" mo=\"old-mosfet\"/>",
+  "file": "3-cgand.txt",
+  "n": 115
+ },
+ "f|WireElm": {
+  "line": "<f x=\"352 368 464 368\" f=\"2\" mo=\"old-mosfet\"/>",
+  "file": "3-cgand.txt",
+  "n": 28
+ },
+ "w|MosfetElm": {
+  "line": "<w x=\"464 384 464 400\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 19
+ },
+ "w|WireElm": {
+  "line": "<w x=\"352 320 352 336\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 4802
+ },
+ "w|RailElm": {
+  "line": "<w x=\"352 256 352 272\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 30
+ },
+ "R|WireElm": {
+  "line": "<R x=\"352 176 352 144\" f=\"0\" wf=\"0\" maxv=\"2.5\"/>",
+  "file": "3-cgand.txt",
+  "n": 15
+ },
+ "w|GroundElm": {
+  "line": "<w x=\"160 192 160 416\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 18
+ },
+ "g|MosfetElm": {
+  "line": "<g x=\"464 432 464 448\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 1
+ },
+ "w|LogicOutputElm": {
+  "line": "<w x=\"464 144 464 80\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 10
+ },
+ "w|LogicInputElm": {
+  "line": "<w x=\"464 144 464 240\" f=\"0\"/>",
+  "file": "3-cgand.txt",
+  "n": 11
+ },
+ "M|LogicInputElm": {
+  "line": "<M x=\"464 240 528 240\" f=\"1\"/>",
+  "file": "3-cgand.txt",
+  "n": 2
+ },
+ "M|WireElm": {
+  "line": "<M x=\"480 240 544 240\" f=\"1\"/>",
+  "file": "3-cgor.txt",
+  "n": 5
+ },
+ "L|LogicInputElm": {
+  "line": "<L x=\"176 192 80 192\" f=\"1\" p=\"2\"/>",
+  "file": "3-cgor.txt",
+  "n": 165
+ },
+ "L|RailElm": {
+  "line": "<L x=\"208 240 80 240\" f=\"1\" p=\"1\"/>",
+  "file": "3-cgor.txt",
+  "n": 3
+ },
+ "f|GroundElm": {
+  "line": "<f x=\"368 416 432 416\" f=\"2\" mo=\"old-mosfet\"/>",
+  "file": "3-cgor.txt",
+  "n": 1
+ },
+ "g|GroundElm": {
+  "line": "<g x=\"480 400 480 416\" f=\"0\"/>",
+  "file": "3-cgor.txt",
+  "n": 669
+ },
+ "g|WireElm": {
+  "line": "<g x=\"432 432 432 448\" f=\"0\"/>",
+  "file": "3-cgor.txt",
+  "n": 21
+ },
+ "mm|WireElm": {
+  "line": "<mm nm=\"old-mosfet\" f=\"0\" vt=\"3.25\" be=\"0.02\" sb=\"0\" dsy=\"1\" bd=\"0\" bt=\"0\" sbd=\"0\"/>",
+  "file": "3-f211.txt",
+  "n": 2
+ },
+ "R|LogicInputElm": {
+  "line": "<R x=\"352 176 352 128\" f=\"0\" wf=\"0\" maxv=\"5\"/>",
+  "file": "3-f211.txt",
+  "n": 3
+ },
+ "M|RailElm": {
+  "line": "<M x=\"352 240 400 240\" f=\"1\"/>",
+  "file": "3-f211.txt",
+  "n": 1
+ },
+ "M|GroundElm": {
+  "line": "<M x=\"352 240 400 240\" f=\"1\"/>",
+  "file": "3-f220.txt",
+  "n": 1
+ },
+ "R|LogicOutputElm": {
+  "line": "<R x=\"352 176 352 128\" f=\"0\" wf=\"0\" maxv=\"5\"/>",
+  "file": "3-f221.txt",
+  "n": 1
+ },
+ "f|RailElm": {
+  "line": "<f x=\"256 128 384 128\" f=\"3\" mo=\"old-mosfet\"/>",
+  "file": "3-invert.txt",
+  "n": 3
+ },
+ "R|RailElm": {
+  "line": "<R x=\"608 192 544 192\" f=\"0\" wf=\"1\" fr=\"50\" maxv=\"220\"/>",
+  "file": "3motor.txt",
+  "n": 391
+ },
+ "ThreePhaseMotor|ThreePhaseMotorElm": {
+  "line": "<ThreePhaseMotor x=\"608 224 752 224\" f=\"0\" rs=\"0.067\" rr=\"0.032\" ls=\"0.0294\" lr=\"0.0297\" lm=\"0.0287\" b=\"0.05\" j=\"0.067\"/>",
+  "file": "3motor.txt",
+  "n": 1
+ },
+ "v|VoltageElm": {
+  "line": "<v x=\"80 208 80 144\" f=\"0\" wf=\"1\" fr=\"60\" maxv=\"169.705627485\"/>",
+  "file": "3phasewye.txt",
+  "n": 145
+ },
+ "r|ResistorElm": {
+  "line": "<r x=\"384 208 384 144\" f=\"0\" r=\"1000\"/>",
+  "file": "3phasewye.txt",
+  "n": 1189
+ },
+ "s|SwitchElm": {
+  "line": "<s x=\"192 208 288 208\" f=\"0\"/>",
+  "file": "3phasewye.txt",
+  "n": 45
+ },
+ "x|TextElm": {
+  "line": "<x x=\"111 133 158 136\" f=\"4\" si=\"12\" te=\"Phase A\"/>",
+  "file": "3phasewye.txt",
+  "n": 209
+ },
+ "S|Switch2Elm": {
+  "line": "<S x=\"112 208 192 208\" f=\"0\" p=\"1\" li=\"0\" th=\"2\"/>",
+  "file": "3way.txt",
+  "n": 22
+ },
+ "Timer|TimerElm": {
+  "line": "<Timer x=\"224 144 272 144\" f=\"4\"/>",
+  "file": "555dutycycle.txt",
+  "n": 12
+ },
+ "c|CapacitorElm": {
+  "line": "<c x=\"192 384 192 432\" f=\"4\" c=\"2.5e-10\" iv=\"0.001\" sr=\"0\"/>",
+  "file": "555dutycycle.txt",
+  "n": 356
+ },
+ "d|DiodeElm": {
+  "line": "<d x=\"352 352 304 352\" f=\"2\" mo=\"default\"/>",
+  "file": "555dutycycle.txt",
+  "n": 95
+ },
+ "O|OutputElm": {
+  "line": "<O x=\"352 208 416 208\" f=\"0\" sc=\"0\"/>",
+  "file": "555dutycycle.txt",
+  "n": 151
+ },
+ "pt|PotElm": {
+  "line": "<pt x=\"304 416 272 368\" f=\"1\" ma=\"100000\" po=\"0.5\" sl=\"Resistance\"/>",
+  "file": "555dutycycle.txt",
+  "n": 15
+ },
+ "a|OpAmpElm": {
+  "line": "<a x=\"288 168 384 168\" f=\"9\" ma=\"10\" mi=\"0\" ga=\"100000\"/>",
+  "file": "555int.txt",
+  "n": 111
+ },
+ "Nor|NorGateElm": {
+  "line": "<Nor x=\"384 256 464 256\" f=\"1\" hi=\"10\"/>",
+  "file": "555int.txt",
+  "n": 21
+ },
+ "t|TransistorElm": {
+  "line": "<t x=\"328 368 296 368\" f=\"0\" pn=\"1\" be=\"100\" mo=\"default\"/>",
+  "file": "555int.txt",
+  "n": 196
+ },
+ "b|BoxElm": {
+  "line": "<b x=\"562 390 200 40\" f=\"0\"/>",
+  "file": "555int.txt",
+  "n": 1
+ },
+ "I|InverterElm": {
+  "line": "<I x=\"496 176 560 176\" f=\"0\" sl=\"0.5\" hi=\"10\"/>",
+  "file": "555int.txt",
+  "n": 56
+ },
+ "Or|OrGateElm": {
+  "line": "<Or x=\"96 272 208 272\" f=\"0\"/>",
+  "file": "555missing.txt",
+  "n": 14
+ },
+ "p|ProbeElm": {
+  "line": "<p x=\"256 288 256 336\" f=\"0\" me=\"0\" sc=\"0\" re=\"0\"/>",
+  "file": "555schmitt.txt",
+  "n": 36
+ },
+ "M|LogicOutputElm": {
+  "line": "<M x=\"224 256 224 328\" f=\"0\"/>",
+  "file": "555sequencer.txt",
+  "n": 160
+ },
+ "ssd|SevenSegElm": {
+  "line": "<ssd x=\"880 232 1000 232\" f=\"0\" bi=\"7\" ba=\"7\" ex=\"0\" di=\"0\"/>",
+  "file": "7segdecoder.txt",
+  "n": 5
+ },
+ "Nand|NandGateElm": {
+  "line": "<Nand x=\"1072 -24 1072 24\" f=\"1\" in=\"4\"/>",
+  "file": "7segdecoder.txt",
+  "n": 64
+ },
+ "And|AndGateElm": {
+  "line": "<And x=\"784 168 784 216\" f=\"1\" in=\"4\"/>",
+  "file": "7segdecoder.txt",
+  "n": 111
+ },
+ "R|NoiseElm": {
+  "line": "<R x=\"248 352 208 352\" f=\"0\" wf=\"6\" fr=\"40\" maxv=\"5\"/>",
+  "file": "actbutterband.txt",
+  "n": 7
+ },
+ "aout|AudioOutputElm": {
+  "line": "<aout x=\"856 352 920 352\" f=\"0\" du=\"1\" sa=\"8000\" la=\"1\"/>",
+  "file": "actbutterband.txt",
+  "n": 13
+ },
+ "SevenSegDecoder|SevenSegDecoderElm": {
+  "line": "<SevenSegDecoder x=\"-352 32 -336 32\" f=\"0\" bi=\"4\" sgt=\"0\"/>",
+  "file": "adder4-sc.txt",
+  "n": 4
+ },
+ "ccm|SubcircuitElm": {
+  "line": "<ccm nm=\"full adder\" f=\"0\" sx=\"2\" sy=\"3\" bcs=\"1\">",
+  "file": "adder4-sc.txt",
+  "n": 8
+ },
+ "ext|TextElm": {
+  "line": "<ext nm=\"A\" nd=\"4\" ps=\"0\" sd=\"2\"/>",
+  "file": "adder4-sc.txt",
+  "n": 3
+ },
+ "sw|SweepElm": {
+  "line": "<sw x=\"240 208 192 208\" f=\"3\" mi=\"10\" ma=\"2000\" mv=\"5\" sw=\"0.1\"/>",
+  "file": "allpass1.txt",
+  "n": 18
+ },
+ "ln|LabeledNodeElm": {
+  "line": "<ln x=\"848 144 848 96\" f=\"4\" te=\"A3\"/>",
+  "file": "alu74181.txt",
+  "n": 178
+ },
+ "Xor|XorGateElm": {
+  "line": "<Xor x=\"-272 976 -272 1072\" f=\"0\"/>",
+  "file": "alu74181.txt",
+  "n": 33
+ },
+ "Line|LineElm": {
+  "line": "<Line x=\"1554 100 1556 350\" f=\"0\"/>",
+  "file": "alu74181.txt",
+  "n": 7
+ },
+ "bs|BusSplitterElm": {
+  "line": "<bs x=\"1472 752 1568 752\" f=\"1024\" bi=\"5\"/>",
+  "file": "alu74181.txt",
+  "n": 21
+ },
+ "ins|InstructionDisplayElm": {
+  "line": "<ins x=\"1568 752 1616 752\" f=\"0\" bw=\"5\">0=F = A",
+  "file": "alu74181.txt",
+  "n": 1
+ },
+ "l|InductorElm": {
+  "line": "<l x=\"208 144 208 272\" f=\"0\" l=\"0.001\" ic=\"0\"/>",
+  "file": "amdetect.txt",
+  "n": 148
+ },
+ "A|AntennaElm": {
+  "line": "<A x=\"144 144 144 112\" f=\"0\" wf=\"1\" fr=\"40\" maxv=\"5\"/>",
+  "file": "amdetect.txt",
+  "n": 1
+ },
+ "j|JfetElm": {
+  "line": "<j x=\"240 176 272 176\" f=\"1\" mo=\"default-jfet\"/>",
+  "file": "analogrecip.txt",
+  "n": 11
+ },
+ "ExtVoltage|ExtVoltageElm": {
+  "line": "<ExtVoltage x=\"304 160 256 160\" f=\"0\" wf=\"1\" fr=\"40\" maxv=\"5\" nm=\"pin 10\"/>",
+  "file": "avr8js-analog.txt",
+  "n": 14
+ },
+ "LED|LEDElm": {
+  "line": "<LED x=\"304 80 352 80\" f=\"2\" mo=\"default-led\" cr=\"1\" cg=\"0\" cb=\"0\" mbc=\"0.01\"/>",
+  "file": "avr8js-strobe.txt",
+  "n": 38
+ },
+ "dd|DecimalDisplayElm": {
+  "line": "<dd x=\"928 464 976 464\" f=\"0\" bc=\"9\" dm=\"0\"/>",
+  "file": "brentkung.txt",
+  "n": 10
+ },
+ "ext|SubcircuitElm": {
+  "line": "<ext nm=\"G1\" nd=\"75\" ps=\"0\" sd=\"2\"/>",
+  "file": "brentkung.txt",
+  "n": 6
+ },
+ "And|SubcircuitElm": {
+  "line": "<And nn=\"71 73 74\" x=\"-656 640 -544 640\" f=\"0\"/>",
+  "file": "brentkung.txt",
+  "n": 2
+ },
+ "Or|SubcircuitElm": {
+  "line": "<Or nn=\"76 75 77\" x=\"-656 560 -544 560\" f=\"0\"/>",
+  "file": "brentkung.txt",
+  "n": 1
+ },
+ "w|SubcircuitElm": {
+  "line": "<w nn=\"71 71\" x=\"-784 560 -768 560\" f=\"0\"/>",
+  "file": "brentkung.txt",
+  "n": 2
+ },
+ "CC2|CC2Elm": {
+  "line": "<CC2 x=\"272 224 304 224\" f=\"0\" ga=\"1\"/>",
+  "file": "cc2.txt",
+  "n": 11
+ },
+ "VarRail|VarRailElm": {
+  "line": "<VarRail x=\"272 288 192 288\" f=\"0\" wf=\"7\" fr=\"4.5\" maxv=\"5\" st=\"Y Voltage\"/>",
+  "file": "cc2.txt",
+  "n": 25
+ },
+ "i|CurrentElm": {
+  "line": "<i x=\"144 304 208 304\" f=\"0\" cu=\"0.01\"/>",
+  "file": "cciamp.txt",
+  "n": 13
+ },
+ "L|GroundElm": {
+  "line": "<L x=\"144 208 96 208\" f=\"0\" p=\"1\"/>",
+  "file": "cmosinvertercap.txt",
+  "n": 1
+ },
+ "g|ResistorElm": {
+  "line": "<g x=\"288 320 288 368\" f=\"0\"/>",
+  "file": "cmosinvertercap.txt",
+  "n": 1
+ },
+ "as|AnalogSwitchElm": {
+  "line": "<as x=\"144 112 208 112\" f=\"0\" ron=\"20\" roff=\"10000000000\" th=\"2.5\"/>",
+  "file": "cmosmsff.txt",
+  "n": 12
+ },
+ "pc|PolarCapacitorElm": {
+  "line": "<pc x=\"320 144 320 256\" f=\"0\" c=\"0.00001\" iv=\"0.001\" sr=\"0\" mv=\"1\"/>",
+  "file": "conv-boost.txt",
+  "n": 2
+ },
+ "JKFlipFlop|JKFlipFlopElm": {
+  "line": "<JKFlipFlop x=\"80 224 128 224\" f=\"0\"/>",
+  "file": "counter.txt",
+  "n": 36
+ },
+ "cr|CrystalElm": {
+  "line": "<cr x=\"240 240 384 240\" f=\"3\" pc=\"2.87e-11\" sc=\"1e-13\" in=\"0.0025\" r=\"6.4\"/>",
+  "file": "crystalosc.txt",
+  "n": 2
+ },
+ "Ammeter|AmmeterElm": {
+  "line": "<Ammeter x=\"304 240 224 240\" f=\"3\" me=\"0\" sc=\"0\" lb=\"a\"/>",
+  "file": "cs-currentadder.txt",
+  "n": 5
+ },
+ "ci|ControlledCurrentElm": {
+  "line": "<ci x=\"368 304 368 208\" f=\"0\" ex=\"i(a)+i(b)\"/>",
+  "file": "cs-currentadder.txt",
+  "n": 4
+ },
+ "cv|ControlledVoltageElm": {
+  "line": "<cv x=\"256 192 256 96\" f=\"0\" ex=\"clamp(dvdt(in)*.01, -15, 15)\"/>",
+  "file": "cs-diff.txt",
+  "n": 5
+ },
+ "VCVS|VCVSElm": {
+  "line": "<VCVS x=\"176 80 192 80\" f=\"0\" ic=\"1\" ex=\"lastoutput+timestep*100*a\"/>",
+  "file": "cs-integrator.txt",
+  "n": 6
+ },
+ "InvertingSchmitt|InvertingSchmittElm": {
+  "line": "<InvertingSchmitt x=\"280 200 328 200\" f=\"0\" slr=\"0.5\" lt=\"-0.1\" ut=\"0.1\" lon=\"5\" loff=\"0\"/>",
+  "file": "delta-pwm.txt",
+  "n": 1
+ },
+ "as2|AnalogSwitch2Elm": {
+  "line": "<as2 x=\"112 104 112 168\" f=\"0\" ron=\"20\" roff=\"10000000000\" th=\"2.5\"/>",
+  "file": "deltasigma.txt",
+  "n": 20
+ },
+ "DFlipFlop|DFlipFlopElm": {
+  "line": "<DFlipFlop x=\"312 264 376 264\" f=\"1\"/>",
+  "file": "deltasigma.txt",
+  "n": 28
+ },
+ "ctr|CounterElm": {
+  "line": "<ctr x=\"432 304 480 304\" f=\"1\" bi=\"4\" in=\"true\" mo=\"0\"/>",
+  "file": "deltasigma.txt",
+  "n": 4
+ },
+ "Latch|LatchElm": {
+  "line": "<Latch x=\"480 304 512 304\" f=\"3\" bi=\"4\"/>",
+  "file": "deltasigma.txt",
+  "n": 3
+ },
+ "tm|TransistorElm": {
+  "line": "<tm nm=\"early\" f=\"0\" is=\"1e-13\" ikf=\"0\" ise=\"0\" ne=\"1.5\" ikr=\"0\" isc=\"0\" nc=\"2\" nf=\"1\" nr=\"1\" vaf=\"0.02\" var=\"0\" br=\"1\"/>",
+  "file": "early.txt",
+  "n": 1
+ },
+ "VCO|VCOElm": {
+  "line": "<VCO x=\"416 192 448 192\" f=\"0\"/>",
+  "file": "freqdouble.txt",
+  "n": 4
+ },
+ "PhaseComp|PhaseCompElm": {
+  "line": "<PhaseComp x=\"128 144 176 144\" f=\"0\"/>",
+  "file": "freqdouble.txt",
+  "n": 4
+ },
+ "ext|VoltageElm": {
+  "line": "<ext nm=\"in\" nd=\"1\" ps=\"0\" sd=\"2\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 1
+ },
+ "ext|ResistorElm": {
+  "line": "<ext nm=\"in-\" nd=\"3\" ps=\"1\" sd=\"2\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 1
+ },
+ "ext|RoutedWireElm": {
+  "line": "<ext nm=\"out\" nd=\"2\" ps=\"0\" sd=\"3\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 22
+ },
+ "d|RoutedWireElm": {
+  "line": "<d nn=\"1 2\" x=\"304 128 368 192\" f=\"2\" mo=\"default\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 2
+ },
+ "d|GroundElm": {
+  "line": "<d nn=\"4 1\" x=\"240 192 304 128\" f=\"2\" mo=\"default\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 1
+ },
+ "d|TextElm": {
+  "line": "<d nn=\"4 3\" x=\"240 192 304 256\" f=\"2\" mo=\"default\"/>",
+  "file": "fullrect-sc.txt",
+  "n": 1
+ },
+ "z|ZenerElm": {
+  "line": "<z x=\"352 208 352 128\" f=\"1\" mo=\"default-zener\"/>",
+  "file": "gilbertcell.txt",
+  "n": 4
+ },
+ "Gyrator|GyratorElm": {
+  "line": "<Gyrator x=\"304 160 416 160\" f=\"0\" r=\"1000\" wi=\"32\"/>",
+  "file": "gyratorelm.txt",
+  "n": 1
+ },
+ "rw|RoutedWireElm": {
+  "line": "<rw x=\"304 160 560 160\" f=\"0\">304,160;304,128;496,128;560,128;560,160</rw>",
+  "file": "gyratorelm.txt",
+  "n": 47
+ },
+ "DAC|DACElm": {
+  "line": "<DAC x=\"376 96 400 96\" f=\"1\" bi=\"4\"/>",
+  "file": "hfadc.txt",
+  "n": 3
+ },
+ "ADC|ADCElm": {
+  "line": "<ADC x=\"288 96 296 96\" f=\"1\" bi=\"4\"/>",
+  "file": "hfadc.txt",
+  "n": 10
+ },
+ "T|TransformerElm": {
+  "line": "<T x=\"288 192 336 224\" f=\"6\" in=\"4.0000000000000003e-7\" ra=\"6\" co=\"0.999\" wi=\"32\"/>",
+  "file": "joule-thief.txt",
+  "n": 10
+ },
+ "RelayCoil|RelayCoilElm": {
+  "line": "<RelayCoil x=\"448 480 448 624\" f=\"0\" lb=\"Q1\" in=\"0.2\" oc=\"0.02\" cr=\"20\" ofc=\"0.015\" swt=\"0.005\" tp=\"3\"/>",
+  "file": "latchingrelay.txt",
+  "n": 5
+ },
+ "RelayContact|RelayContactElm": {
+  "line": "<RelayContact x=\"624 384 624 624\" f=\"4\" lb=\"Q1\" ron=\"0.05\" roff=\"1000000\" ip=\"0\"/>",
+  "file": "latchingrelay.txt",
+  "n": 10
+ },
+ "dmux|DeMultiplexerElm": {
+  "line": "<dmux x=\"480 656 656 656\" f=\"0\" se=\"3\"/>",
+  "file": "ledarray.txt",
+  "n": 1
+ },
+ "clm|CustomLogicElm": {
+  "line": "<clm nm=\"smiley\" f=\"0\" in=\"S2,S1,S0\" o=\"A,B,C,D,E,F,G,H\" if=\"smiley generator\">000=00111100",
+  "file": "ledarray.txt",
+  "n": 1
+ },
+ "cl|WireElm": {
+  "line": "<cl x=\"528 336 624 336\" f=\"0\" mo=\"smiley\"/>",
+  "file": "ledarray.txt",
+  "n": 1
+ },
+ "w|LEDArrayElm": {
+  "line": "<w x=\"368 944 512 944\" f=\"0\"/>",
+  "file": "ledarray.txt",
+  "n": 1
+ },
+ "LEDArray|ResistorElm": {
+  "line": "<LEDArray x=\"720 336 784 336\" f=\"0\" sx=\"8\" sy=\"8\"/>",
+  "file": "ledarray.txt",
+  "n": 1
+ },
+ "r|WireElm": {
+  "line": "<r x=\"720 464 624 464\" f=\"0\" r=\"300\"/>",
+  "file": "ledarray.txt",
+  "n": 3
+ },
+ "RingCounter|RingCounterElm": {
+  "line": "<RingCounter x=\"160 272 208 272\" f=\"0\" bi=\"10\"/>",
+  "file": "ledflasher.txt",
+  "n": 4
+ },
+ "Lamp|LampElm": {
+  "line": "<Lamp x=\"688 208 688 496\" f=\"0\" te=\"293\" np=\"100\" nv=\"120\" wa=\"0.4\" co=\"0.4\"/>",
+  "file": "lightbulb.txt",
+  "n": 3
+ },
+ "MotorProtectionSwitch|MotorProtectionSwitchElm": {
+  "line": "<MotorProtectionSwitch x=\"640 432 736 576\" f=\"0\" re=\"0.0613\" i2=\"6.73\" bl=\"false\" la=\"abc\"/>",
+  "file": "motorprotect.txt",
+  "n": 1
+ },
+ "m|MemristorElm": {
+  "line": "<m x=\"208 128 256 80\" f=\"0\" ron=\"100\" rof=\"250000\" do=\"0\" to=\"1e-8\" mo=\"1e-10\"/>",
+  "file": "mr-crossbar.txt",
+  "n": 14
+ },
+ "Scope|ScopeElm": {
+  "line": "<Scope x=\"192 208 224 240\" f=\"0\">",
+  "file": "multivib-a.txt",
+  "n": 2
+ },
+ "o|ScopeElm": {
+  "line": "<o en=\"12\" sp=\"256\" f=\"x6\" p=\"0\">",
+  "file": "multivib-a.txt",
+  "n": 1
+ },
+ "p|ScopeElm": {
+  "line": "<p v=\"0\" sc=\"5\"/>",
+  "file": "multivib-a.txt",
+  "n": 2
+ },
+ "g|LogicInputElm": {
+  "line": "<g x=\"384 304 384 336\" f=\"0\"/>",
+  "file": "nmosinverter2.txt",
+  "n": 2
+ },
+ "L|LogicOutputElm": {
+  "line": "<L x=\"320 288 272 288\" f=\"0\" p=\"1\"/>",
+  "file": "nmosinverter2.txt",
+  "n": 4
+ },
+ "nor|NortonAmpElm": {
+  "line": "<nor x=\"192 192 336 192\" f=\"1\"/>",
+  "file": "norton-invert.txt",
+  "n": 4
+ },
+ "dm|ZenerElm": {
+  "line": "<dm nm=\"fwdrop=0.805904783 zvoltage=6.14\" f=\"0\" is=\"1.7143528192808883e-7\" rs=\"0\" n=\"2\" bv=\"6.14\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "z|TextElm": {
+  "line": "<z x=\"192 272 192 208\" f=\"1\" mo=\"fwdrop=0.805904783 zvoltage=6.14\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "x|RailElm": {
+  "line": "<x x=\"436 142 518 145\" f=\"0\" si=\"12\" te=\"Stable Voltage\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "R|TextElm": {
+  "line": "<R x=\"80 160 80 256\" f=\"0\" wf=\"3\" fr=\"120\" maxv=\"2\" bias=\"16\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "x|PotElm": {
+  "line": "<x x=\"40 294 142 298\" f=\"0\" si=\"18\" te=\"Variable V/I\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "pt|ResistorElm": {
+  "line": "<pt x=\"544 160 576 176\" f=\"0\" ma=\"1000\" po=\"0.5\" sl=\"Load Current\"/>",
+  "file": "opamp-regulator.txt",
+  "n": 1
+ },
+ "OTA|OTAElm": {
+  "line": "<OTA x=\"512 528 624 528\" f=\"1\" pv=\"9\" nv=\"-9\"/>",
+  "file": "ota-gain.txt",
+  "n": 4
+ },
+ "dar|DarlingtonElm": {
+  "line": "<dar x=\"592 496 656 496\" f=\"1\" pnp=\"1\"/>",
+  "file": "ota-ringmod.txt",
+  "n": 2
+ },
+ "mux|MultiplexerElm": {
+  "line": "<mux x=\"560 208 592 208\" f=\"0\" se=\"1\"/>",
+  "file": "piso-sr.txt",
+  "n": 9
+ },
+ "ROM|ROMElm": {
+  "line": "<ROM x=\"832 16 848 16\" f=\"0\" bi=\"8\" ab=\"8\" db=\"4\"/>",
+  "file": "plot2d-smile.txt",
+  "n": 1
+ },
+ "Schmitt|SchmittElm": {
+  "line": "<Schmitt x=\"160 240 224 240\" f=\"0\" slr=\"0.5\" lt=\"0\" ut=\"0.000001\" lon=\"5\" loff=\"0\"/>",
+  "file": "qam-256.txt",
+  "n": 2
+ },
+ "VCCS|VCCSElm": {
+  "line": "<VCCS x=\"976 528 1008 528\" f=\"0\" ic=\"2\" ex=\"a*b*2/1000\"/>",
+  "file": "qam-256.txt",
+  "n": 2
+ },
+ "TFlipFlop|TFlipFlopElm": {
+  "line": "<TFlipFlop x=\"848 112 912 112\" f=\"0\"/>",
+  "file": "qam-256.txt",
+  "n": 1
+ },
+ "o|OutputElm": {
+  "line": "<o en=\"157\" sp=\"64\" f=\"x2c2\" p=\"0\">",
+  "file": "qam-256.txt",
+  "n": 1
+ },
+ "rlm|RelayElm": {
+  "line": "<rlm nm=\"old-relay\" f=\"0\" in=\"0.2\" ron=\"0.05\" rof=\"1000000\" on=\"0.02\" of=\"0.02\" coR=\"20\" sw=\"0.005\" cs=\"0\" sb=\"1\" pd=\"1\"/>",
+  "file": "relay.txt",
+  "n": 9
+ },
+ "rl|VarRailElm": {
+  "line": "<rl x=\"240 176 384 176\" f=\"22\" mo=\"old-relay\"/>",
+  "file": "relay.txt",
+  "n": 1
+ },
+ "VarRail|GroundElm": {
+  "line": "<VarRail x=\"240 208 176 208\" f=\"0\" wf=\"7\" fr=\"5\" maxv=\"5\" st=\"Coil Voltage\"/>",
+  "file": "relay.txt",
+  "n": 1
+ },
+ "g|RailElm": {
+  "line": "<g x=\"384 272 384 288\" f=\"0\"/>",
+  "file": "relay.txt",
+  "n": 2
+ },
+ "R|ResistorElm": {
+  "line": "<R x=\"240 176 240 112\" f=\"0\" wf=\"0\" maxv=\"5\"/>",
+  "file": "relay.txt",
+  "n": 2
+ },
+ "rl|RelayElm": {
+  "line": "<rl x=\"160 176 240 176\" f=\"22\" mo=\"old-relay-2\"/>",
+  "file": "relayand.txt",
+  "n": 9
+ },
+ "rl|RailElm": {
+  "line": "<rl x=\"448 176 528 176\" f=\"22\" mo=\"old-relay-2\"/>",
+  "file": "relayand.txt",
+  "n": 3
+ },
+ "M|ResistorElm": {
+  "line": "<M x=\"560 192 608 192\" f=\"0\"/>",
+  "file": "relayand.txt",
+  "n": 2
+ },
+ "r|GroundElm": {
+  "line": "<r x=\"560 192 560 272\" f=\"0\" r=\"100\"/>",
+  "file": "relayand.txt",
+  "n": 3
+ },
+ "rlm|RailElm": {
+  "line": "<rlm nm=\"old-relay-4\" f=\"0\" in=\"0.02\" ron=\"0.05\" rof=\"1000000\" on=\"0.02\" of=\"0.02\" coR=\"20\" sw=\"0.005\" cs=\"0\" po=\"2\" sb=\"1\" pd=\"1\"/>",
+  "file": "relayctr.txt",
+  "n": 1
+ },
+ "rl|WireElm": {
+  "line": "<rl x=\"80 128 176 128\" f=\"22\" mo=\"old-relay-4\"/>",
+  "file": "relayctr.txt",
+  "n": 8
+ },
+ "w|LEDElm": {
+  "line": "<w x=\"176 320 240 320\" f=\"0\"/>",
+  "file": "relayctr.txt",
+  "n": 1
+ },
+ "LED|RailElm": {
+  "line": "<LED x=\"224 384 224 432\" f=\"3\" mo=\"old-default-led\" cr=\"1\" cg=\"0\" cb=\"0\" mbc=\"0.01\"/>",
+  "file": "relayctr.txt",
+  "n": 1
+ },
+ "w|ResistorElm": {
+  "line": "<w x=\"224 272 224 304\" f=\"0\"/>",
+  "file": "relayctr.txt",
+  "n": 4
+ },
+ "r|RailElm": {
+  "line": "<r x=\"448 304 448 384\" f=\"0\" r=\"100\"/>",
+  "file": "relayctr.txt",
+  "n": 2
+ },
+ "R|LEDElm": {
+  "line": "<R x=\"320 256 320 288\" f=\"0\" wf=\"0\" maxv=\"6\"/>",
+  "file": "relayctr.txt",
+  "n": 2
+ },
+ "LED|WireElm": {
+  "line": "<LED x=\"448 384 448 432\" f=\"3\" mo=\"old-default-led\" cr=\"1\" cg=\"0\" cb=\"0\" mbc=\"0.01\"/>",
+  "file": "relayctr.txt",
+  "n": 2
+ },
+ "w|RelayElm": {
+  "line": "<w x=\"400 112 416 112\" f=\"0\"/>",
+  "file": "relayctr.txt",
+  "n": 2
+ },
+ "R|RelayElm": {
+  "line": "<R x=\"400 64 432 64\" f=\"0\" wf=\"0\" maxv=\"6\"/>",
+  "file": "relayctr.txt",
+  "n": 2
+ },
+ "w|AnalogSwitchElm": {
+  "line": "<w x=\"80 64 16 64\" f=\"0\"/>",
+  "file": "relayctr.txt",
+  "n": 3
+ },
+ "as|WireElm": {
+  "line": "<as x=\"16 64 16 128\" f=\"0\" ron=\"1\" roff=\"10000000000\" th=\"2.5\"/>",
+  "file": "relayctr.txt",
+  "n": 3
+ },
+ "R|SwitchElm": {
+  "line": "<R x=\"224 144 160 144\" f=\"0\" wf=\"0\" maxv=\"5\"/>",
+  "file": "relayff.txt",
+  "n": 1
+ },
+ "s|GroundElm": {
+  "line": "<s x=\"528 224 528 304\" f=\"0\" mm=\"true\"/>",
+  "file": "relayff.txt",
+  "n": 1
+ },
+ "g|TextElm": {
+  "line": "<g x=\"528 304 528 320\" f=\"0\"/>",
+  "file": "relayff.txt",
+  "n": 1
+ },
+ "x|WireElm": {
+  "line": "<x x=\"264 273 325 276\" f=\"4\" si=\"16\" te=\"set/reset\"/>",
+  "file": "relayff.txt",
+  "n": 2
+ },
+ "rl|GroundElm": {
+  "line": "<rl x=\"256 192 336 192\" f=\"22\" mo=\"old-relay-5\"/>",
+  "file": "relaymux.txt",
+  "n": 2
+ },
+ "rlm|GroundElm": {
+  "line": "<rlm nm=\"old-relay-6\" f=\"0\" in=\"0.1\" ron=\"0.05\" rof=\"1000000\" on=\"0.02\" of=\"0.02\" coR=\"50\" sw=\"0.005\" cs=\"0\" po=\"4\" sb=\"1\" pd=\"1\"/>",
+  "file": "relaymux.txt",
+  "n": 1
+ },
+ "L|WireElm": {
+  "line": "<L x=\"240 224 240 352\" f=\"0\"/>",
+  "file": "relaymux.txt",
+  "n": 4
+ },
+ "R|GroundElm": {
+  "line": "<R x=\"112 176 80 176\" f=\"0\" wf=\"0\" maxv=\"5\"/>",
+  "file": "relayor.txt",
+  "n": 3
+ },
+ "CrossSwitch|CrossSwitchElm": {
+  "line": "<CrossSwitch x=\"1088 160 1216 160\" f=\"2\" p=\"1\"/>",
+  "file": "relays.txt",
+  "n": 1
+ },
+ "w|SwitchElm": {
+  "line": "<w x=\"624 240 592 240\" f=\"0\"/>",
+  "file": "relaytff.txt",
+  "n": 1
+ },
+ "s|WireElm": {
+  "line": "<s x=\"208 144 288 144\" f=\"0\" p=\"1\" mm=\"true\"/>",
+  "file": "relaytff.txt",
+  "n": 1
+ },
+ "r|RelayElm": {
+  "line": "<r x=\"112 208 176 208\" f=\"0\" r=\"100\"/>",
+  "file": "relaytff.txt",
+  "n": 1
+ },
+ "rlm|WireElm": {
+  "line": "<rlm nm=\"old-relay-8\" f=\"0\" in=\"0.1\" ron=\"0.05\" rof=\"1000000\" on=\"0.02\" of=\"0.02\" coR=\"20\" sw=\"0.005\" cs=\"0\" po=\"2\" sb=\"1\" pd=\"1\"/>",
+  "file": "relaytff.txt",
+  "n": 1
+ },
+ "w|TextElm": {
+  "line": "<w x=\"416 224 448 224\" f=\"0\"/>",
+  "file": "relaytff.txt",
+  "n": 22
+ },
+ "g|LogicOutputElm": {
+  "line": "<g x=\"480 272 480 288\" f=\"0\"/>",
+  "file": "relayxor.txt",
+  "n": 1
+ },
+ "tt|TappedTransformerElm": {
+  "line": "<tt x=\"144 144 208 144\" f=\"0\" in=\"0.1\" ra=\"1\" co=\"0.99\"/>",
+  "file": "ringmod.txt",
+  "n": 2
+ },
+ "SCR|SCRElm": {
+  "line": "<SCR x=\"384 160 368 288\" f=\"0\" tr=\"0.01\" ho=\"0.0082\" gr=\"50\"/>",
+  "file": "scr.txt",
+  "n": 2
+ },
+ "SparkGap|SparkGapElm": {
+  "line": "<SparkGap x=\"256 144 352 256\" f=\"0\" on=\"1000\" of=\"1000000000\" br=\"4000\" ho=\"0.0015\"/>",
+  "file": "spark-marx.txt",
+  "n": 7
+ },
+ "w|InverterElm": {
+  "line": "<w x=\"944 320 832 320\" f=\"0\"/>",
+  "file": "sram.txt",
+  "n": 1
+ },
+ "I|WireElm": {
+  "line": "<I x=\"864 368 912 368\" f=\"0\" sl=\"0.5\" hi=\"5\"/>",
+  "file": "sram.txt",
+  "n": 1
+ },
+ "L|InverterElm": {
+  "line": "<L x=\"864 272 800 272\" f=\"2\" p=\"1\"/>",
+  "file": "sram.txt",
+  "n": 1
+ },
+ "I|TextElm": {
+  "line": "<I x=\"1040 176 1040 240\" f=\"0\" sl=\"0.5\" hi=\"5\"/>",
+  "file": "sram.txt",
+  "n": 1
+ },
+ "ctr2|Counter2Elm": {
+  "line": "<ctr2 x=\"496 288 528 288\" f=\"0\" bi=\"4\" bo=\"2\" mo=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 20
+ },
+ "FullAdder|FullAdderElm": {
+  "line": "<FullAdder x=\"928 320 960 320\" f=\"2\" bi=\"4\" bo=\"2\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "bli|BusLogicInputElm": {
+  "line": "<bli x=\"752 416 752 496\" f=\"0\" bw=\"4\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "ext|LabeledNodeElm": {
+  "line": "<ext nm=\"/LOAD2\" nd=\"6\" ps=\"2\" sd=\"3\"/>",
+  "file": "td4-add2.txt",
+  "n": 25
+ },
+ "Or|LogicInputElm": {
+  "line": "<Or nn=\"1 2 3\" x=\"1824 368 1984 368\" f=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 10
+ },
+ "I|LogicInputElm": {
+  "line": "<I nn=\"2 4\" x=\"1680 448 1776 448\" f=\"0\" sl=\"0.5\" hi=\"5\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "Nand|LogicInputElm": {
+  "line": "<Nand nn=\"1 4 6\" x=\"1824 560 1984 560\" f=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "Nand|RoutedWireElm": {
+  "line": "<Nand nn=\"7 1 2 8\" x=\"1824 656 1984 656\" f=\"0\" in=\"3\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "Or|DFlipFlopElm": {
+  "line": "<Or nn=\"9 10 7\" x=\"1664 672 1824 672\" f=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "Or|WireElm": {
+  "line": "<Or nn=\"1 9 11\" x=\"1664 768 1824 768\" f=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "ln|LogicInputElm": {
+  "line": "<ln nn=\"11\" x=\"1824 768 1872 768\" f=\"0\" te=\"SEL_A\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "ln|WireElm": {
+  "line": "<ln nn=\"10\" x=\"1664 656 1600 656\" f=\"0\" te=\"/CARRY\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "ln|RoutedWireElm": {
+  "line": "<ln nn=\"1\" x=\"1648 784 1568 784\" f=\"0\" te=\"D7\"/>",
+  "file": "td4-add2.txt",
+  "n": 10
+ },
+ "rw|TextElm": {
+  "line": "<rw nn=\"4 4\" x=\"1776 448 1824 544\" f=\"0\">1776,448;1776,544;1824,544</rw>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "ln|TextElm": {
+  "line": "<ln nn=\"3\" x=\"1984 368 2032 368\" f=\"0\" te=\"/LOAD0\"/>",
+  "file": "td4-add2.txt",
+  "n": 10
+ },
+ "ln|InstructionDisplayElm": {
+  "line": "<ln nn=\"6\" x=\"1984 560 2032 560\" f=\"0\" te=\"/LOAD2\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "w|ROMElm": {
+  "line": "<w nn=\"2 2\" x=\"1680 352 1760 352\" f=\"0\"/>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "rw|LogicInputElm": {
+  "line": "<rw nn=\"2 2\" x=\"1680 448 1824 640\" f=\"0\">1680,448;1680,624;1824,624;1824,640</rw>",
+  "file": "td4-add2.txt",
+  "n": 5
+ },
+ "TunnelDiode|TunnelDiodeElm": {
+  "line": "<TunnelDiode x=\"320 208 320 288\" f=\"0\"/>",
+  "file": "tdiode.txt",
+  "n": 3
+ },
+ "tl|TransLineElm": {
+  "line": "<tl x=\"176 240 496 240\" f=\"0\" de=\"3e-8\" im=\"75\" wi=\"80\"/>",
+  "file": "tl.txt",
+  "n": 30
+ },
+ "Triac|TriacElm": {
+  "line": "<Triac x=\"1360 272 1312 528\" f=\"0\" ti=\"0.011\" hi=\"0.008\" cr=\"100\"/>",
+  "file": "triacdimmer.txt",
+  "n": 1
+ },
+ "Diac|DiacElm": {
+  "line": "<Diac x=\"1264 432 1328 432\" f=\"0\" ron=\"500\" roff=\"100000000\" bd=\"30\" hc=\"0.01\"/>",
+  "file": "triacdimmer.txt",
+  "n": 1
+ },
+ "Triode|TriodeElm": {
+  "line": "<Triode x=\"304 240 368 240\" f=\"0\" mu=\"93\" kg=\"680\"/>",
+  "file": "triode.txt",
+  "n": 2
+ },
+ "Unijunction|UnijunctionElm": {
+  "line": "<Unijunction x=\"416 176 496 176\" f=\"1\"/>",
+  "file": "ujtosc.txt",
+  "n": 1
+ },
+ "Varactor|VaractorElm": {
+  "line": "<Varactor x=\"560 256 560 352\" f=\"1\" mo=\"default\" ca=\"-0.9415790148957013\" ba=\"4e-12\"/>",
+  "file": "varactor.txt",
+  "n": 5
+ }
+}

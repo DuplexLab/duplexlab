@@ -1,0 +1,4 @@
+[submodule "circuitjs"]
+	path = circuitjs
+	url = https://github.com/DuplexLab/circuitjs1.git
+	branch = duplexlab
