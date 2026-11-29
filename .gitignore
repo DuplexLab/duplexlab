@@ -4,3 +4,4 @@ test-results/
 playwright-report/
 tests/out/
 .DS_Store
+helper/dist/

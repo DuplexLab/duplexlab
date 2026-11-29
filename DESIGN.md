@@ -19,7 +19,7 @@ A working first version: CircuitJS plus an agent API, driven by Claude from the 
   - `highlight()`, `scope()`, `say()` (a note box), `fit()`
   - an overlay of part IDs and net numbers, so screenshots map back to parts
 - **`AGENT.md`**: the workflow, API, XML format, a cheat sheet of common parts with verified pin order, and gotchas.
-- **How it runs today:** a local web server (`python3 -m http.server` in `site/`), opened in the built-in browser. Claude drives it with the browser's JavaScript tool and screenshots.
+- **How it runs today:** the `duplexlab` helper (Decision 7) serves the page and is an MCP server; Claude Code or Claude Desktop starts it and drives the page through MCP tools. Driving the page from the built-in browser's JavaScript tool still works too.
 
 ### Verified so far
 
@@ -59,7 +59,7 @@ Effectively full control of the page, at three levels. Promote anything used oft
 
 ## Roadmap ideas
 
-Next up is a proper repo in a code session; after that, instruments and firmware in the loop.
+Next up: the helper is in (stage 1, Decision 7); after that, instruments and firmware in the loop.
 
 ### Near term (code session)
 
@@ -201,3 +201,10 @@ As of 29 Nov 2026: build for a general audience, no real-time agent, and live wi
 4. **Agent output:** explanations and results go in the chat. On the canvas the agent uses an orange highlight (the user's selection stays teal) and notes: the user can drag them anywhere, and a note can be attached to a part or node, with a leader line that follows the part. Several notes at once, each dismissable. No status panel.
 5. **Accuracy:** accept CircuitJS's limits. The ngspice cross-check is deferred.
 6. **Build and tests (session 1):** the build is a dependency-free Node script (`scripts/build.mjs`), so a fresh clone needs only Node and git; no Python. Tests are Playwright Test in TypeScript against the built `dist/`, with assertions on measured numbers. The app-exposure flag in the fork is `?agent` or `window.CIRCUITJS_AGENT = true`, next to upstream's `?uitest`.
+7. **Helper, first slice (stage 1):** one Node program, `duplexlab` (`helper/`), does three jobs on one port: serves `dist/` on `127.0.0.1` (default 8765), takes the page's WebSocket on `/bridge`, and is an MCP server over stdio whose tools forward to `window.agent`.
+   - **Runtime and packaging:** Node (22+) and `npx` for now, not a Bun or Deno binary: the build already needs Node, the MCP SDK is a Node library, and Claude Code users have Node. The helper is TypeScript compiled with `tsc` to `helper/dist/` (Node won't strip types inside `node_modules`, so `npx duplexlab` needs JavaScript). Dependencies: `@modelcontextprotocol/sdk`, `ws`, `zod` (all MIT, as is everything they pull in). A self-contained binary stays an option for people without Node.
+   - **Port busy:** if another DuplexLab helper owns the port (identified by `/duplexlab/helper.json`), the new one doesn't fail or pick another port: it relays its calls through the owner over `/relay`, so there's one page and one URL. When the owner exits, a relaying helper takes the port over and the page's bridge reconnects to it (it retries every 0.5–3 s). Any other program on the port is an error asking for `--port`.
+   - **Several pages:** the most recently connected one gets the calls; the others stay connected as fallbacks. A helper opens the browser at startup only if no page (re)connects within 3.5 s, so a tab left open from an earlier run gets reused.
+   - **Security:** `/bridge` only accepts an Origin of the helper's own `http://localhost:<port>` or `http://127.0.0.1:<port>` (any website could otherwise drive a localhost socket); `/relay` only accepts connections without an Origin (local processes, not browsers); every request needs a localhost Host header (against DNS rebinding). The bridge only runs in pages the helper serves: the helper injects `window.DUPLEXLAB_BRIDGE` into the HTML, so the page served any other way stays quiet.
+   - **No page connected:** a tool call waits up to 8 s for one (the helper just opened the browser), then fails with "open http://localhost:8765/".
+   - **Tools:** `status`, `get_circuit`, `changes`, `set_circuit`, `parts`, `probe`, `record`, `control` (run/pause/reset/step/fit), `highlight`, `say`, `scope`, `screenshot`. Screenshots are taken by the page (`agent.screenshot()`: the CircuitJS canvas plus the id/net overlay and the note box, as PNG), so they work without browser automation. `record` got a real-time `timeout`, because a background tab barely simulates.

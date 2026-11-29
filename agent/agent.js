@@ -288,7 +288,7 @@
         "  setCircuit(xml, note?, {fit})  replace circuit; keeps view unless fit:true; undoable with Ctrl+Z. XML or classic text",
         "  changes()                      what the human changed since you last looked: {added:[lines], removed:[lines]}",
         "  probe(target)                  target: id | 'label' | {x,y} | 'net 3'. Voltages, current, info",
-        "  record(signals, seconds, {settle, maxPoints})   promise: stats (+ samples) over sim time; settle = seconds to skip first",
+        "  record(signals, seconds, {settle, maxPoints, timeout})   promise: stats (+ samples) over sim time; settle = seconds to skip first",
         "                                 signals: 'V(label)', 'V(#id)', 'I(#id)', 'net N', {x,y}, {part,post}",
         "  run() / pause() / reset() / step(n) / fit()   fit() centers and zooms the view on the circuit",
         "  highlight(ids) / clearHighlight()   select parts so the human sees what you mean",
@@ -296,6 +296,7 @@
         "  showLabels(bool, {nets:bool})  overlay #ids (yellow) and net numbers (blue) for screenshots",
         "  say(text) / unsay()            show a short note on the canvas",
         "  activity(n)                    recent actions by human and agent",
+        "  screenshot()                   the canvas with overlay and note as PNG: {mimeType, width, height, data (base64)}",
       ].join("\n");
     },
 
@@ -380,29 +381,42 @@
       if (!Array.isArray(signals)) signals = [signals];
       const fns = signals.map(signalFn);
       const maxPoints = opts.maxPoints ?? 200;
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
         const wasRunning = sim.isRunning();
-        recorder = {
-          fns, t: [], v: fns.map(() => []), t0: sim.getTime() + (opts.settle || 0), duration: seconds,
-          maxSteps: opts.maxSteps || 2e6, stopAfter: !wasRunning,
-          resolve: (r) => {
-            const t = r.t.map((x) => x - r.t0);
-            const out = { seconds: round(t.length ? t[t.length - 1] : 0), steps: t.length, signals: {} };
-            const stride = Math.max(1, Math.ceil(t.length / maxPoints));
-            signals.forEach((s, i) => {
-              const v = r.v[i];
-              const entry = { stats: stats(t, v) };
-              if (maxPoints > 0) {
-                entry.t = []; entry.v = [];
-                for (let k = 0; k < t.length; k += stride) { entry.t.push(round(t[k], 5)); entry.v.push(round(v[k], 5)); }
-              }
-              out.signals[signalName(s)] = entry;
-            });
-            if (app.stopMessage) out.error = app.stopMessage;
-            addLog("agent", "recorded " + signals.map(signalName).join(", ") + " for " + out.seconds + " s");
-            resolve(out);
-          },
+        let timer = null;
+        const finish = (r) => {
+          if (timer) clearTimeout(timer);
+          const t = r.t.map((x) => x - r.t0);
+          const out = { seconds: round(t.length ? t[t.length - 1] : 0), steps: t.length, signals: {} };
+          const stride = Math.max(1, Math.ceil(t.length / maxPoints));
+          signals.forEach((s, i) => {
+            const v = r.v[i];
+            const entry = { stats: stats(t, v) };
+            if (maxPoints > 0) {
+              entry.t = []; entry.v = [];
+              for (let k = 0; k < t.length; k += stride) { entry.t.push(round(t[k], 5)); entry.v.push(round(v[k], 5)); }
+            }
+            out.signals[signalName(s)] = entry;
+          });
+          if (app.stopMessage) out.error = app.stopMessage;
+          addLog("agent", "recorded " + signals.map(signalName).join(", ") + " for " + out.seconds + " s");
+          resolve(out);
         };
+        const rec = recorder = {
+          fns, t: [], v: fns.map(() => []), t0: sim.getTime() + (opts.settle || 0), duration: seconds,
+          maxSteps: opts.maxSteps || 2e6, stopAfter: !wasRunning, resolve: finish,
+        };
+        if (opts.timeout > 0) {
+          // a real-time limit: browsers throttle timers in background tabs, so the simulation crawls there
+          timer = setTimeout(() => {
+            if (recorder !== rec) return;
+            recorder = null;
+            if (rec.stopAfter) app.setSimRunning(false);
+            const got = rec.t.length ? rec.t[rec.t.length - 1] - rec.t0 : 0;
+            reject(new Error("record timed out after " + opts.timeout + " s of real time, with " + round(got, 4) + " of " + seconds +
+              " s of simulated time recorded. Browsers slow down background tabs: keep the DuplexLab tab visible, record less, or use a larger time step"));
+          }, opts.timeout * 1000);
+        }
         if (!wasRunning) app.setSimRunning(true);
       });
     },
@@ -457,6 +471,39 @@
     unsay() { if (noteBox) noteBox.style.display = "none"; },
 
     activity(n = 20) { return log.slice(-n); },
+
+    screenshot() {
+      // the canvas as the human sees it (circuit and scopes), plus the id/net overlay and the note box
+      need();
+      const cv = app.ui && app.ui.cv; if (!cv) throw new Error("no canvas yet");
+      drawOverlay();
+      const out = document.createElement("canvas");
+      out.width = cv.width; out.height = cv.height;
+      const g = out.getContext("2d");
+      g.drawImage(cv, 0, 0);
+      if (overlay && overlay.style.display !== "none") g.drawImage(overlay, 0, 0, out.width, out.height);
+      if (noteBox && noteBox.style.display !== "none") {
+        const r = cv.getBoundingClientRect(), n = noteBox.getBoundingClientRect();
+        const k = r.width ? out.width / r.width : 1;
+        g.save(); g.scale(k, k); g.translate(n.left - r.left, n.top - r.top);
+        g.fillStyle = "rgba(30,30,40,0.94)"; g.strokeStyle = "#d97757";
+        g.fillRect(0, 0, n.width, n.height); g.strokeRect(0.5, 0.5, n.width - 1, n.height - 1);
+        g.fillStyle = "#eee"; g.font = "13px system-ui, sans-serif"; g.textBaseline = "top";
+        // same line breaks as the box: wrap by measured width
+        const maxW = n.width - 38; let y = 8;
+        for (const para of noteBox._body.textContent.split("\n")) {
+          let line = "";
+          for (const word of para.split(" ")) {
+            const t = line ? line + " " + word : word;
+            if (line && g.measureText(t).width > maxW) { g.fillText(line, 10, y); y += 18; line = word; } else line = t;
+          }
+          g.fillText(line, 10, y); y += 18;
+        }
+        g.restore();
+      }
+      const url = out.toDataURL("image/png");
+      return { mimeType: "image/png", width: out.width, height: out.height, data: url.slice(url.indexOf(",") + 1) };
+    },
   };
 
   window.agent = agent;

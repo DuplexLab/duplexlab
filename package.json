@@ -6,14 +6,27 @@
   "type": "module",
   "license": "GPL-2.0-or-later",
   "repository": "github:DuplexLab/duplexlab",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "serve": "node scripts/serve.mjs --open",
-    "start": "node scripts/build.mjs && node scripts/serve.mjs --open",
+    "start": "node scripts/build.mjs && node helper/dist/main.js",
     "test": "playwright test"
   },
   "devDependencies": {
-    "@playwright/test": "1.65.0"
+    "@playwright/test": "1.65.0",
+    "@types/node": "24.19.4",
+    "@types/ws": "8.18.2",
+    "typescript": "7.0.2"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "ws": "8.23.1",
+    "zod": "4.6.7"
+  },
+  "bin": {
+    "duplexlab": "helper/dist/main.js"
   }
 }
