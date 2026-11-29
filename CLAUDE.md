@@ -74,12 +74,11 @@ AGENT.md          the agent's manual: workflow, API, circuit XML, part cheat she
 ## Commands
 
 ```
-npm ci                        # once after cloning, and after dependency changes
-npm start                     # build everything, run the helper: serves :8765, opens the browser
+npm start                     # fresh clone: init submodule, npm ci, build everything, run the helper (:8765, opens browser)
 npm run build                 # CircuitJS + dist/ + helper/dist/ (node scripts/build.mjs --no-cjs: skip CircuitJS)
 node helper/dist/main.js      # the helper alone (--port, --no-open, --no-mcp); MCP on stdio
 npm run serve                 # serve dist/ without the helper
-npx playwright install chromium   # once, for the tests
+npm ci && npx playwright install chromium   # once, for the tests (and after dependency changes)
 npm test                      # Playwright tests against dist/ (serves on :8766; the helper test
                               # spawns the helper on :8782, DUPLEXLAB_HELPER_TEST_PORT)
 ```

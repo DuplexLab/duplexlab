@@ -32,9 +32,7 @@ the canvas. Every agent edit is one Ctrl+Z away.
 You need Node 22 or later and git.
 
 ```
-git clone --recursive https://github.com/DuplexLab/duplexlab && cd duplexlab
-npm ci
-npm start
+git clone --recursive https://github.com/DuplexLab/duplexlab && cd duplexlab && npm start
 ```
 
 `npm start` builds CircuitJS from the submodule, assembles `dist/`, compiles the helper and
@@ -47,7 +45,7 @@ The helper (`helper/dist/main.js`, command `duplexlab`) is an MCP server over st
 app starts it; it serves the simulator, opens it in your browser and gives the agent tools that
 work on that page: `status`, `get_circuit`, `set_circuit`, `parts`, `probe`, `record`,
 `highlight`, `screenshot` and a few more (see "MCP tools" in `AGENT.md`). Build once with
-`npm ci && npm run build`, then register it with an absolute path.
+`npm run build` (or `npm start`), then register it with an absolute path.
 
 **Claude Code:**
 
