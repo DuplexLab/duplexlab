@@ -20,7 +20,8 @@ jobs:
             package-lock.json
             circuitjs/ts/package-lock.json
       - run: npm ci
-      - run: npm run build
+      - run: npm run build        # CircuitJS, dist/ and the helper (helper/dist/)
+      - run: node helper/dist/main.js --version
       - run: npx playwright install --with-deps chromium
       - run: npm test
         env:

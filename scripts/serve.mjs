@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Serves dist/ on localhost. Stand-in until the helper (helper/) serves the page itself.
+// Serves dist/ on localhost, without the helper: no MCP, and the page's bridge stays off.
+// The tests use it; people use the helper (`npm start`, helper/).
 //   node scripts/serve.mjs [--port 8765] [--open]
 import http from "node:http";
 import fs from "node:fs";
