@@ -48,7 +48,10 @@ fs.writeFileSync(path.join(out, "index.html"), html);
 if (!fs.existsSync(path.join(out, "iframe.html"))) fs.writeFileSync(path.join(out, "iframe.html"), "<!doctype html>\n");
 
 // the helper: TypeScript -> helper/dist (Node won't strip types inside node_modules, so we ship JS)
-if (!fs.existsSync(path.join(root, "node_modules"))) {
+// install when node_modules/ is missing or older than package-lock.json (e.g. after a pull that
+// added dependencies); npm keeps its own copy of the lock in node_modules/.package-lock.json
+const mtime = (f) => { try { return fs.statSync(f).mtimeMs; } catch { return 0; } };
+if (mtime(path.join(root, "node_modules", ".package-lock.json")) < mtime(path.join(root, "package-lock.json"))) {
   console.log("installing DuplexLab's dependencies (the helper's)");
   run(npm, ["ci", "--no-audit", "--no-fund"], root);
 }
