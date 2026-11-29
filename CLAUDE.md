@@ -12,12 +12,19 @@ update it when a decision changes.
 - `DuplexLab/duplexlab` (this repo): the distributable product. Helper program, agent API,
   MCP server, MCU adapters, docs, tests. CircuitJS comes in as a git submodule.
 - `DuplexLab/circuitjs1`: our fork of `pfalstad/circuitjs1` (TypeScript port, Vite build). Only
-  changes to CircuitJS itself live there, on two branches:
-  - `patches`: changes of general use, each offered upstream as a separate pull request
-    (app-exposure flag, designators, figure export). Keep them small, upstream-styled, one
-    topic per commit.
-  - `duplexlab`: `patches` plus everything we need that upstream won't want. The submodule
-    in this repo pins a commit on this branch.
+  changes to CircuitJS itself live there, all on one branch, `duplexlab` (the fork's default
+  branch). The submodule in this repo pins a commit on it.
+  - One topic per commit, small and upstream-styled, so a commit can be offered upstream as is.
+  - **Merge, never rebase:** bring upstream in with `git merge upstream/master`, no force-push.
+    Every commit the submodule ever pinned must stay reachable, or older checkouts of this repo
+    can't `git submodule update`. Our delta: `git log upstream/master..duplexlab`,
+    `git diff upstream/master...duplexlab`.
+  - **Upstreaming:** each change worth offering gets an issue in the fork with the label
+    `upstream` (the to-do list), holding the commit IDs and the draft PR text. To offer it:
+    branch `offer/<topic>` from `upstream/master`, cherry-pick the commits, push, open the PR
+    against `pfalstad/circuitjs1`, link it in the issue; close the issue when upstream merges
+    or declines. Ask the user before opening anything upstream. Don't write `#N` in commit
+    messages that go upstream (it would link to *their* issue N); use the issue's full URL.
 
 Never put DuplexLab code into the fork, and never edit CircuitJS inside this repo's submodule
 checkout without committing it in the fork.
