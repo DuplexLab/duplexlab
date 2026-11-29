@@ -106,7 +106,7 @@ Post order is the order of `posts` in `parts()`.
 | potentiometer | `<pt x="x y1 x y2" f="1" ma="10000" po="0.5" sl="Pot"/>` | posts: end 1, end 2, wiper (16 px to the side). `po` = position 0–1. A slider labeled `sl` appears in the sidebar |
 | diode | `<d x="…" f="2" mo="default"/>` | point 1 = anode, point 2 = cathode. Other models: `1N4148`, `1N4001`, zeners like `1N4733`… |
 | LED | `<LED x="…" f="2" mo="default-led" cr="1" cg="0" cb="0" mbc="0.01"/>` | anode → cathode, like the diode |
-| NPN / PNP transistor | `<t x="bx by bx+48 by" f="0" pn="1" be="100" mo="default"/>` | posts: **base** (point 1), **collector** (point 2, 16 px up), **emitter** (point 2, 16 px down). `pn="-1"` for PNP. `f="1"` flips C/E |
+| NPN / PNP transistor | `<t x="bx by bx+48 by" f="0" pn="1" be="100" mo="default"/>` | posts: **base** (point 1), **collector** (point 2, 16 px up), **emitter** (point 2, 16 px down). `pn="-1"` for PNP, which also swaps the sides: PNP collector 16 px **down**, emitter 16 px up. `f="1"` flips C/E |
 | n-MOSFET | `<f x="gx gy gx+48 gy" f="0" mo="default"/>` | posts: **gate** (point 1), **source** (16 px down), **drain** (16 px up). `f="1"` makes it p-channel |
 | op-amp | `<a x="x y x+96 y" f="8" ma="15" mi="-15" ga="100000"/>` | posts: **inverting −** (point 1, 16 px up), **non-inverting +** (point 1, 16 px down), **output** (point 2). Supply rails are implicit: `ma`/`mi` = max/min output. `f` 8 = gain set by `ga` |
 | labeled node | `<ln x="x y x+48 y" f="4" te="out"/>` | named net, post at point 1. All labeled nodes with the same name are connected, and `V(name)` / `probe('name')` read it |
