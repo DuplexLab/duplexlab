@@ -71,8 +71,13 @@ npm start                     # fresh clone: init submodule, build CircuitJS + d
 npm run build                 # build into dist/ (node scripts/build.mjs --no-cjs: reassemble only)
 npm run serve                 # serve dist/ without rebuilding
 npm ci && npx playwright install chromium   # once, for the tests
-npm test                      # Playwright tests against dist/ (serves on :8766)
+npm test                      # Playwright tests against dist/ (serves on :8766; DUPLEXLAB_TEST_PORT to change)
+npx playwright test tank      # one spec file; tests/README.md lists what each spec checks
+npm run tags                  # regenerate reference/part-tags.json from the bundled example circuits
 ```
+
+After changing `agent/agent.js`, run `npm run build` (or `node scripts/build.mjs --no-cjs`)
+before testing: the tests run against `dist/`.
 
 To move the submodule to a new fork commit: commit and push in `DuplexLab/circuitjs1`
 (`duplexlab` branch), then `git -C circuitjs pull && git add circuitjs`.

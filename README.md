@@ -22,7 +22,7 @@ the canvas. Every agent edit is one Ctrl+Z away.
 - `CLAUDE.md`: context for Claude Code sessions (repos, layout, conventions, hard-won facts).
 - `tests/`: Playwright tests that drive the page through `window.agent`.
 - `examples/avr/`: a bare-metal ATmega328P LED chaser (C source and the 308-byte hex) for firmware-in-the-loop experiments.
-- `reference/part-tags.json`: every XML part tag found in CircuitJS's bundled example circuits, with an example line each.
+- `reference/part-tags.json`: every XML part tag found in CircuitJS's bundled example circuits, with an example line each (regenerate with `npm run tags`).
 
 ## Running it
 
