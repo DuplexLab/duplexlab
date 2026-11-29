@@ -175,11 +175,13 @@
       placeNote();
       // a cheap watcher for edits the human makes, so the log shows them
       const now = performance.now();
-      if (now - lastHumanCheck > 1000) {
+      // skip the check while the agent edits (setCircuit sets hook.last itself when done), rather
+      // than absorbing every change in that window, which would hide a human edit made in it
+      if (now - lastHumanCheck > 1000 && !hook.agentEditing) {
         lastHumanCheck = now;
         try {
           const d = stateless();
-          if (hook.last != null && d !== hook.last && !hook.agentEditing) addLog("human", "edited the circuit");
+          if (hook.last != null && d !== hook.last) addLog("human", "edited the circuit");
           hook.last = d;
         } catch (e) {}
       }
