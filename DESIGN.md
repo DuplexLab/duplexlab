@@ -23,9 +23,12 @@ A working first version: CircuitJS plus an agent API, driven by Claude from the 
 
 ### Verified so far
 
-- An LC tank (10 µF ‖ 10 mH ‖ 1 kΩ) rang at 500 Hz against 503 Hz from the formula, with τ = 2RC = 20 ms.
-- A common-emitter amplifier built purely from the cheat sheet had its collector at 5.5 V and a gain of about 246, matching the hand calculation.
+These are now Playwright tests (`tests/*.spec.ts`, see `tests/README.md`):
+
+- An LC tank (10 µF ‖ 10 mH ‖ 1 kΩ) rings at 503.2 Hz, the formula's value to 0.01 %, with τ = 2RC = 20 ms. (The first version reported 500 Hz: that was `record()`'s own `freq` estimate, which reads about 0.5–0.7 % low on a decaying signal because it uses a fixed threshold with hysteresis. Zero crossings in the test give the exact value.)
+- A common-emitter amplifier built purely from the cheat sheet has its collector at 5.53 V and a gain of 246, against gm·RC ≈ 250 from the bias point.
 - Shared editing works: the human deletes a part in the GUI and `changes()` reports the exact line; agent edits are undone with one Ctrl+Z.
+- The cheat sheet's pin order holds for every row (a PNP has its collector 16 px *down*, unlike the NPN).
 
 ## Lessons learned
 
