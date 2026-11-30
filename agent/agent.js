@@ -45,8 +45,20 @@
     return Number(x.toPrecision(d));
   }
   function tagLines(dump) {
-    // element lines of an XML dump: one top-level child per line (scopes/adjustables included)
-    return dump.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("<") && !l.startsWith("<cir") && !l.startsWith("</cir"));
+    // the top-level elements of an XML dump, one entry each (an element spanning several lines is
+    // joined). An undocked scope (<Scope>) counts by its position only: its scale settings (<o>)
+    // follow the signal by themselves, like the docked scopes, which this dump leaves out anyway.
+    const out = [];
+    let cur = "", depth = 0;
+    for (const raw of dump.split("\n")) {
+      const l = raw.trim();
+      if (!l.startsWith("<") || l.startsWith("<cir") || l.startsWith("</cir") || l.startsWith("<?")) continue;
+      cur = depth === 0 ? l : cur + l;
+      if (l.startsWith("</")) depth--;
+      else if (!l.endsWith("/>") && !/<\/[^>]+>$/.test(l)) depth++;
+      if (depth <= 0) { depth = 0; out.push(cur.startsWith("<Scope ") ? cur.replace(/<o\b[\s\S]*<\/o>/, "") : cur); }
+    }
+    return out;
   }
   function multisetDiff(a, b) {
     const count = new Map();
@@ -277,6 +289,399 @@
     noteBox.style.maxWidth = Math.max(200, Math.min(380, r.width - 24)) + "px";
   }
 
+  // ---------- agent edits that aren't a whole-circuit replace ----------
+  // Runs fn() as one agent action: optionally one undo step first, then keeps the "seen" baseline
+  // and the human-edit watcher in step, so the agent's own change doesn't show up as the human's.
+  function agentEdit(note, fn, opts = {}) {
+    need();
+    const before = stateless();
+    if (opts.undo !== false) app.undoManager.pushUndo();
+    let result;
+    try { result = fn(); }
+    finally {
+      const after = stateless();
+      if (baseline != null && after !== before) {
+        if (baseline === before) baseline = after;
+        else {
+          // the human changed things the agent hasn't seen yet: keep those unseen, absorb only ours
+          const d = multisetDiff(tagLines(before), tagLines(after));
+          const lines = tagLines(baseline);
+          for (const l of d.removed) { const k = lines.indexOf(l); if (k >= 0) lines.splice(k, 1); }
+          baseline = lines.concat(d.added).join("\n");
+        }
+      }
+      hook.last = after;
+      app.repaint();
+    }
+    if (note) addLog("agent", note);
+    return result;
+  }
+
+  // "10k", "2k2", "4.7u", "1meg", "5e-3", 1000 -> number (like CircuitJS's edit dialog)
+  function parseUnits(v) {
+    if (typeof v === "number") return v;
+    if (typeof v === "boolean") return v ? 1 : 0;
+    let s = String(v).trim();
+    s = s.replace(/([0-9]+)([pPnNuUmMkKgG])([0-9]+)/, "$1.$3$2").replace(/[mM][eE][gG]$/, "M");
+    const m = s.match(/^([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*([fpnuµmkKMGg]?)\s*[a-zA-ZΩ°%]*$/);
+    if (!m) throw new Error("not a number: '" + v + "'");
+    const mult = { f: 1e-15, p: 1e-12, n: 1e-9, u: 1e-6, "µ": 1e-6, m: 1e-3, k: 1e3, K: 1e3, M: 1e6, G: 1e9, g: 1e9 }[m[2]] || 1;
+    return Number(m[1]) * mult;
+  }
+  function norm(s) { return String(s).toLowerCase().replace(/\([^)]*\)/g, "").replace(/[^a-z0-9µω]+/g, " ").trim(); }
+
+  // ---------- edit properties: the parts' (and Other Options') getEditInfo / setEditValue ----------
+  // The "Other Options" object isn't reachable from outside CircuitJS; let the menu command
+  // build it, and catch it before it opens a dialog.
+  function optionsEditable() {
+    const cm = app.commands, orig = cm.doEdit;
+    let got = null;
+    cm.doEdit = (e) => { got = e; };
+    try { cm.menuPerformed("options", "other"); } finally { cm.doEdit = orig; }
+    if (!got) throw new Error("couldn't reach the Other Options settings");
+    return got;
+  }
+  function editableOf(target) {
+    if (target === "options") return { obj: optionsEditable(), part: false };
+    if (typeof target === "string" && /^#?\d+$/.test(target.trim())) target = +target.trim().replace("#", "");
+    if (typeof target !== "number") throw new Error("properties target: a part id, or 'options' for the Other Options settings");
+    return { obj: findElm(target), part: true, id: target };
+  }
+  function editInfos(obj) {
+    const out = [];
+    for (let i = 0; i < 200; i++) {
+      let ei = null;
+      try { ei = obj.getEditInfo(i); } catch (e) { break; }
+      if (ei == null) break;
+      out.push(ei);
+    }
+    return out;
+  }
+  function fieldName(ei) {
+    return ei.name || (ei.checkbox && ei.checkbox.name) || (ei.button && ei.button.label) || "";
+  }
+  function fieldOf(ei, i) {
+    const f = { index: i, name: fieldName(ei) };
+    if (ei.checkbox) { f.kind = "checkbox"; f.value = ei.checkbox.getState(); }
+    else if (ei.choice) { f.kind = "choice"; f.options = ei.choice.items.slice(); f.value = f.options[ei.choice.getSelectedIndex()] ?? null; }
+    else if (ei.button) f.kind = "button";
+    else if (ei.textArea) { f.kind = "textarea"; f.value = ei.textArea.value ?? ""; }
+    else if (ei.widget || ei.loadFile) f.kind = "widget";
+    else if (ei.isColor) { f.kind = "color"; f.value = ei.text; }
+    else if (ei.text != null) { f.kind = "text"; f.value = ei.text; }
+    else {
+      f.kind = "number"; f.value = round(ei.value);
+      if (ei.positive) f.positive = true;
+      if (ei.nonNegative) f.nonNegative = true;
+      if (ei.integer) f.integer = true;
+    }
+    if (ei.disabled) f.disabled = true;
+    return f;
+  }
+  function findField(infos, key) {
+    if (typeof key === "number" || /^\d+$/.test(String(key))) {
+      const i = +key;
+      if (i < 0 || i >= infos.length) throw new Error("no field " + key + " (fields are 0.." + (infos.length - 1) + ")");
+      return i;
+    }
+    const k = String(key).trim().toLowerCase();
+    let i = infos.findIndex((ei) => fieldName(ei).toLowerCase() === k);
+    if (i < 0) i = infos.findIndex((ei) => norm(fieldName(ei)) === norm(key));
+    if (i < 0) i = infos.findIndex((ei) => norm(fieldName(ei)).startsWith(norm(key)) && norm(key).length >= 3);
+    if (i < 0) throw new Error("no field '" + key + "'. Fields: " + infos.map((ei, j) => j + " " + JSON.stringify(fieldName(ei))).join(", "));
+    return i;
+  }
+  // set one field the way the edit dialog does: fill the EditInfo, call setEditValue, check its error
+  function setField(obj, isPart, key, value) {
+    const infos = editInfos(obj);
+    const i = findField(infos, key), ei = infos[i], name = fieldName(ei) || "field " + i;
+    if (ei.disabled) throw new Error(name + ": can't be changed here");
+    if (!isPart && name === "Change Language") throw new Error("Change Language reloads the page; ask the human to do it");
+    ei.error = null;
+    if (ei.checkbox) ei.checkbox.setState(!!value);
+    else if (ei.choice) {
+      let idx = typeof value === "number" ? value : ei.choice.items.findIndex((s) => s.toLowerCase() === String(value).toLowerCase());
+      if (idx < 0) idx = ei.choice.items.findIndex((s) => norm(s) === norm(value));
+      if (!(idx >= 0 && idx < ei.choice.items.length)) throw new Error(name + ": no choice " + JSON.stringify(value) + ". Choices: " + JSON.stringify(ei.choice.items));
+      ei.choice.select(idx); ei.value = idx;
+    } else if (ei.button) { if (!value) return; }
+    else if (ei.textArea) ei.textArea.value = String(value);
+    else if (ei.widget || ei.loadFile) throw new Error(name + ": this field can only be edited in the dialog");
+    else if (ei.isColor || ei.text != null) { ei.text = String(value); ei.textf = { value: String(value) }; }
+    else {
+      const v = parseUnits(value);
+      if (!isFinite(v)) throw new Error(name + ": not a number: " + JSON.stringify(value));
+      if (ei.positive && v <= 0) throw new Error(name + ": must be > 0");
+      if (ei.nonNegative && v < 0) throw new Error(name + ": must be >= 0");
+      if (ei.integer && !Number.isInteger(v)) throw new Error(name + ": must be an integer");
+      ei.value = v; ei.textf = { value: String(value) };
+    }
+    const old = ei.choice || ei.checkbox || ei.button || ei.textArea || ei.text != null ? null : fieldOf(obj.getEditInfo(i), i).value;
+    obj.setEditValue(i, ei);
+    if (ei.error) throw new Error(name + ": " + ei.error);
+    if (old != null && round(ei.value) !== old) {
+      // many parts ignore a value they can't use (a resistance <= 0, say) without an error: say so
+      let now = null;
+      try { const e2 = obj.getEditInfo(i); if (e2 && fieldName(e2) === fieldName(ei)) now = fieldOf(e2, i).value; } catch (e) {}
+      if (now === old) throw new Error(name + ": " + JSON.stringify(value) + " was not accepted; it is still " + old);
+    }
+    if (isPart && !ei.choice && !ei.checkbox && !ei.button && ei.text == null) {
+      const adj = app.findAdjustable && app.findAdjustable(obj, i);   // keep a slider on this value in step
+      if (adj) adj.setSliderValue(ei.value);
+    }
+  }
+  function entriesOf(values) {
+    if (Array.isArray(values)) return values;   // [[key, value], ...] keeps the order
+    if (values && typeof values === "object") return Object.entries(values);
+    throw new Error("values: an object {field: value} or a list of [field, value] pairs");
+  }
+
+  // ---------- settings: the Options menu, the sidebar sliders and Other Options ----------
+  const DISPLAY = {       // setting -> Options menu check item (internal ids, not the localized labels)
+    showCurrent: "dotsCheckItem", showVoltage: "voltsCheckItem", showPower: "powerCheckItem",
+    showValues: "showValuesCheckItem", smallGrid: "smallGridCheckItem", toolbar: "toolbarCheckItem",
+    crossHairs: "crossHairCheckItem", europeanResistors: "euroResistorCheckItem", showOhm: "showOhmCheckItem",
+    iecGates: "euroGatesCheckItem", whiteBackground: "printableCheckItem", conventionalCurrent: "conventionCheckItem",
+    disableEditing: "noEditCheckItem", mouseWheelEdit: "mouseWheelEditCheckItem",
+  };
+  const SLIDERS = { speed: "speedBar", currentSpeed: "currentBar", powerBrightness: "powerBar" };
+  const OPTION_FIELDS = {  // setting -> Other Options field (English source names, as in EditOptions.ts)
+    timeStep: "Time step size (s)", voltageRange: "Range for voltage color (V)",
+    autoDCOnReset: "Auto-Run DC Operating Point on Reset", adjustTimeStep: "Auto-Adjust Timestep",
+    minTimeStep: "Minimum time step size (s)", solver: "Matrix Solver",
+    decimalDigits: "# of Decimal Digits (long format)", shortDecimalDigits: "# of Decimal Digits (short format)",
+    minFrameRate: "Minimum Target Frame Rate", showPropsOnCreate: "Show Properties on Create",
+    showPropsOnClick: "Show Properties on Click", developerMode: "Developer Mode",
+  };
+  const SOLVERS = ["auto", "dense", "sparse"];
+  function readSettings() {
+    const m = app.menus, s = app.sim, ui = app.ui;
+    const out = {
+      running: sim.isRunning(), time: round(sim.getTime()),
+      timeStep: s.maxTimeStep, adjustTimeStep: !!s.adjustTimeStep, minTimeStep: s.minTimeStep,
+      currentTimeStep: sim.getTimeStep(),
+      speed: ui.speedBar.getValue(), speedRange: [ui.speedBar.min ?? 0, ui.speedBar.max ?? 260], stepsPerFrame: round(app.getIterCount(), 4),
+      currentSpeed: ui.currentBar.getValue(), powerBrightness: ui.powerBar.getValue(),
+      voltageRange: null, autoDCOnReset: !!app.autoDCOnReset, solver: SOLVERS[s.solverType] ?? s.solverType,
+    };
+    for (const [k, id] of Object.entries(DISPLAY)) out[k] = m[id].getState();
+    try {
+      const o = optionsEditable(), infos = editInfos(o);
+      const get = (name) => { const ei = infos.find((e) => fieldName(e) === name); return ei ? (ei.checkbox ? ei.checkbox.getState() : round(ei.value)) : undefined; };
+      out.voltageRange = get(OPTION_FIELDS.voltageRange);
+      for (const k of ["decimalDigits", "shortDecimalDigits", "minFrameRate", "showPropsOnCreate", "showPropsOnClick", "developerMode"]) out[k] = get(OPTION_FIELDS[k]);
+    } catch (e) {}
+    return out;
+  }
+  function applySetting(k, v) {
+    if (k in DISPLAY) {
+      const item = app.menus[DISPLAY[k]];
+      if (item.getState() !== !!v) item.toggle();   // same as a click: state plus its command
+      return;
+    }
+    if (k in SLIDERS) {
+      const bar = app.ui[SLIDERS[k]], n = Math.round(parseUnits(v));
+      if (!isFinite(n)) throw new Error(k + ": not a number");
+      bar.setValue(n);
+      return;
+    }
+    if (k === "solver") {
+      const idx = typeof v === "number" ? v : SOLVERS.indexOf(String(v).toLowerCase());
+      if (!(idx >= 0 && idx < SOLVERS.length)) throw new Error("solver: one of " + SOLVERS.join(", "));
+      return setField(optionsEditable(), false, OPTION_FIELDS.solver, idx);
+    }
+    if (k === "running") { app.setSimRunning(!!v); return; }
+    if (k in OPTION_FIELDS) return setField(optionsEditable(), false, OPTION_FIELDS[k], v);
+    throw new Error("unknown setting '" + k + "'. Settings: " + [...Object.keys(DISPLAY), ...Object.keys(SLIDERS), ...Object.keys(OPTION_FIELDS), "running"].join(", ") +
+      ". Everything else in Other Options: properties('options') / setProperties('options', …)");
+  }
+
+  // ---------- scopes ----------
+  const UNIT_NAMES = ["V", "A", "W", "Ω", "C"];
+  const TRANSISTOR_VALUES = ["voltage", "ib", "ic", "ie", "vbe", "vbc", "vce"];
+  // plotted quantity -> the scope's menu command (Scope.handleMenu)
+  const QUANTITY_CMDS = {
+    voltage: "showvoltage", current: "showcurrent", power: "showpower", resistance: "showresistance", charge: "showcharge",
+    ib: "showib", ic: "showic", ie: "showie", vbe: "showvbe", vbc: "showvbc", vce: "showvce",
+  };
+  const READOUT_CMDS = {
+    showScale: "showscale", peak: "showpeak", negativePeak: "shownegpeak", peakToPeak: "showp2p", frequency: "showfreq",
+    average: "showaverage", rms: "showrms", dutyCycle: "showduty", phaseAngle: "showphaseangle", extendedInfo: "showelminfo",
+    spectrum: "showfft", logSpectrum: "logspectrum",
+  };
+  const TRIGGER_MODES = ["free", "normal", "auto"], TRIGGER_EDGES = ["rising", "falling"];
+  function scopeEntries() {
+    const sm = app.scopeManager;
+    try { sm.setupScopes(); } catch (e) {}           // drop emptied scopes, as the next frame would
+    const out = [];
+    for (let i = 0; i < sm.scopeCount; i++) out.push({ scope: sm.scopes[i], docked: true, slot: i });
+    for (const ce of elms()) if (ce.isScopeElm && ce.isScopeElm() && ce.elmScope) out.push({ scope: ce.elmScope, docked: false, elm: ce });
+    return out;
+  }
+  function scopeEntry(index) {
+    const list = scopeEntries();
+    if (typeof index !== "number" || index < 0 || index >= list.length)
+      throw new Error("no scope " + index + (list.length ? " (scopes are 0.." + (list.length - 1) + ")" : " (there are no scopes)"));
+    return list[index];
+  }
+  function quantityOf(p) {
+    if (p.value === 7) return "power";
+    if (p.value === 8) return "charge";
+    if (p.elm && p.elm.isTransistorElm && p.elm.isTransistorElm()) return TRANSISTOR_VALUES[p.value] ?? String(p.value);
+    return { 0: "voltage", 2: "resistance", 3: "current" }[p.value] ?? String(p.value);
+  }
+  function gridStepX(maxTimeStep, speed) {              // Scope.calcGridStepX for any speed
+    const multa = [2.0, 2.5, 2.0];
+    let gsx = 1e-15, k = 0;
+    while (gsx < maxTimeStep * speed * 20) gsx *= multa[(k++) % 3];
+    return gsx;
+  }
+  function plotInfo(s, p, i) {
+    const id = elms().indexOf(p.elm);
+    const d = { plot: i, part: id >= 0 ? id : null, quantity: quantityOf(p), units: UNIT_NAMES[p.units] ?? String(p.units), color: p.color };
+    if (p.elm && p.elm.isLabeledNodeElm && p.elm.isLabeledNodeElm()) d.label = p.elm.getName();
+    try { d.name = p.elm ? p.elm.getScopeText(p.value) : null; } catch (e) {}
+    d.acCoupled = p.isAcCoupled();
+    if (s.isManualScale()) { d.scale = round(p.manScale); d.position = p.manVPosition; }
+    return d;
+  }
+  function scopeInfo(e, index) {
+    const s = e.scope, p2 = s.plot2d, tr = s.trigger;
+    const out = {
+      index, docked: e.docked,
+      title: s.getScopeLabelOrText() || null, label: s.getText(),
+      plots: s.visiblePlots.map((p, i) => plotInfo(s, p, i)),
+      speed: s.speed, timePerDiv: round(gridStepX(app.sim.maxTimeStep, s.speed)),
+      timeSpan: round(s.rect.width * app.sim.maxTimeStep * s.speed),
+      scaleMode: s.isManualScale() ? "manual" : s.maxScale ? "max" : "auto",
+      divisions: s.manDivisions,
+      autoScale: { V: s.scale[0], A: s.scale[1], W: s.scale[2], "Ω": s.scale[3], C: s.scale[4] },
+      readouts: {},
+      xy: p2.plotXY ? "xy" : p2.enabled ? "vi" : null,
+      trigger: { mode: TRIGGER_MODES[tr.mode] ?? tr.mode, edge: TRIGGER_EDGES[tr.edge] ?? tr.edge, level: tr.level, source: tr.source },
+    };
+    if (e.docked) out.column = s.position; else { out.part = elms().indexOf(e.elm); }
+    const hidden = s.plots.filter((p) => !s.visiblePlots.includes(p));
+    if (hidden.length) out.hiddenPlots = hidden.map((p) => plotInfo(s, p, s.plots.indexOf(p)));
+    out.readouts = {
+      showScale: s.showScale, peak: s.showMax, negativePeak: s.showMin, peakToPeak: s.showP2P, frequency: s.showFreq,
+      average: s.showAverage, rms: s.showRMS, dutyCycle: s.showDutyCycle, phaseAngle: s.fftPlot.showPhaseAngle,
+      extendedInfo: s.showElmInfo, spectrum: s.fftPlot.enabled, logSpectrum: s.fftPlot.logSpectrum,
+    };
+    if (p2.enabled) Object.assign(out, { xyX: p2.plotX, xyY: p2.plotY, xyIncludeOrigin: p2.includeOrigin, xyAlignX: p2.alignX });
+    return out;
+  }
+  // the text the scope draws (Max=…, frequency, RMS, labels…), caught with a recording stand-in for Graphics
+  function scopeTexts(s) {
+    const texts = [], noop = () => {};
+    const ctx = new Proxy({}, { get: (t, k) => (k === "measureText" ? () => ({ width: 0 }) : noop), set: () => true });
+    const g = new Proxy({}, {
+      get: (t, k) => (k === "drawString" ? (str) => texts.push(String(str)) : k === "measureWidth" ? () => 0 : k === "context" ? ctx : noop),
+      set: () => true,
+    });
+    const y = s.overlays.textY;
+    try { s.overlays.draw(g); } catch (e) {} finally { s.overlays.textY = y; }
+    return texts.filter((t) => t.trim() !== "");
+  }
+  function applyScopeSettings(s, set) {
+    const has = (k) => set[k] !== undefined && set[k] !== null;
+    const menu = (cmd, b) => s.handleMenu(cmd, !!b);
+    // what is plotted
+    for (const [k, cmd] of Object.entries(QUANTITY_CMDS)) if (has(k)) menu(cmd, set[k]);
+    // X/Y
+    if (has("xy")) {
+      const v = set.xy;
+      if (v === "vi" || v === "vvsi") { if (s.plot2d.plotXY) menu("plotxy", false); menu("showvvsi", true); }
+      else if (v === "xy" || v === true) menu("plotxy", true);
+      else if (v === "vceVsIc") menu("showvcevsic", true);
+      else if (v === false || v === "none" || v === "off") { if (s.plot2d.plotXY) menu("plotxy", false); if (s.plot2d.enabled) menu("showvvsi", false); }
+      else throw new Error("xy: 'xy', 'vi', 'vceVsIc' or false");
+    }
+    if (has("xyX")) s.plot2d.plotX = set.xyX;
+    if (has("xyY")) s.plot2d.plotY = set.xyY;
+    if (has("xyIncludeOrigin")) menu("xyorigin", set.xyIncludeOrigin);
+    if (has("xyAlignX")) menu("xyalignx", set.xyAlignX);
+    // vertical scale
+    if (has("scaleMode")) {
+      const m = String(set.scaleMode);
+      if (m === "manual") s.setManualScale(true, true);
+      else if (m === "auto" || m === "max") { s.setManualScale(false, false); s.setMaxScale(m === "max"); }
+      else throw new Error("scaleMode: 'auto', 'max' or 'manual'");
+    }
+    if (has("divisions")) { const n = Math.round(parseUnits(set.divisions)); if (!(n > 0)) throw new Error("divisions: > 0"); s.setManDivisions(n); }
+    if (has("channels")) {
+      for (const c of [].concat(set.channels)) {
+        const i = c.plot ?? 0;
+        if (!(i >= 0 && i < s.visiblePlots.length)) throw new Error("channels: no plot " + i + " (plots are 0.." + (s.visiblePlots.length - 1) + ")");
+        if (c.acCoupled != null) {
+          if (c.acCoupled && !s.visiblePlots[i].canAcCouple()) throw new Error("plot " + i + ": only voltage plots can be AC coupled");
+          s.visiblePlots[i].setAcCoupled(!!c.acCoupled);
+        }
+        if (c.scale != null || c.position != null) {
+          if (!s.isManualScale()) s.setManualScale(true, true);   // a per-channel scale means manual scale
+          if (c.scale != null) { const d = parseUnits(c.scale); if (!(d > 0)) throw new Error("scale: > 0"); s.setManualScaleValue(i, Math.max(1e-9, d)); }
+          if (c.position != null) s.setPlotPosition(i, Math.max(-200, Math.min(200, Math.round(c.position))));
+        }
+      }
+    }
+    // horizontal scale
+    if (has("timePerDiv")) {
+      const want = parseUnits(set.timePerDiv);
+      if (!(want > 0)) throw new Error("timePerDiv: > 0");
+      let best = 1;
+      for (let sp = 1; sp <= 1024; sp *= 2)
+        if (Math.abs(Math.log(gridStepX(app.sim.maxTimeStep, sp) / want)) < Math.abs(Math.log(gridStepX(app.sim.maxTimeStep, best) / want))) best = sp;
+      s.setSpeed(best);
+    } else if (has("speed")) s.setSpeed(Math.round(parseUnits(set.speed)));
+    // trigger
+    if (has("trigger")) {
+      const t = set.trigger;
+      if (t.mode != null) {
+        const m = typeof t.mode === "number" ? t.mode : TRIGGER_MODES.indexOf(String(t.mode).replace(/run$/i, "").toLowerCase());
+        if (!(m >= 0 && m < 3)) throw new Error("trigger.mode: 'free', 'normal' or 'auto'");
+        s.setTriggerMode(m);
+      }
+      if (t.edge != null) {
+        const e = typeof t.edge === "number" ? t.edge : TRIGGER_EDGES.indexOf(String(t.edge).toLowerCase());
+        if (!(e === 0 || e === 1)) throw new Error("trigger.edge: 'rising' or 'falling'");
+        s.trigger.edge = e;
+      }
+      if (t.level != null) s.trigger.level = parseUnits(t.level);
+      if (t.source != null) {
+        if (!(t.source >= 0 && t.source < s.plots.length)) throw new Error("trigger.source: a plot index 0.." + (s.plots.length - 1));
+        s.trigger.source = t.source;
+      }
+      s.resetGraph();
+    }
+    // readouts
+    for (const [k, cmd] of Object.entries(READOUT_CMDS)) if (has(k)) menu(cmd, set[k]);
+    if (set.label !== undefined) s.setText(set.label === "" ? null : set.label);
+    const known = new Set([...Object.keys(QUANTITY_CMDS), ...Object.keys(READOUT_CMDS), "xy", "xyX", "xyY", "xyIncludeOrigin", "xyAlignX",
+      "scaleMode", "divisions", "channels", "timePerDiv", "speed", "trigger", "label", "to", "floating"]);
+    const unknown = Object.keys(set).filter((k) => !known.has(k));
+    if (unknown.length) throw new Error("unknown scope setting(s) " + unknown.join(", ") + ". Known: " + [...known].join(", "));
+  }
+  // a scope's right-click menu command, as the human's click runs it
+  function scopeMenu(e, item, plot) {
+    const sm = app.scopeManager;
+    sm.menuScope = e.docked ? e.slot : -1;
+    sm.menuPlot = plot ?? -1;
+    app.mouse.menuElm = e.docked ? null : e.elm;
+    try { app.commands.menuPerformed("scopepop", item); }
+    finally { sm.menuScope = -1; sm.menuPlot = -1; app.mouse.menuElm = null; }
+  }
+  function partOrLabel(target) {
+    if (typeof target === "number") return findElm(target);
+    if (typeof target === "string") {
+      const t = target.trim();
+      if (/^#?\d+$/.test(t)) return findElm(+t.replace("#", ""));
+      const ce = elms().find((c) => c.isLabeledNodeElm && c.isLabeledNodeElm() && c.getName() === t);
+      if (ce) return ce;
+      throw new Error("no labeled node '" + t + "'. A scope shows a part or a labeled node; to watch another net, add a labeled node (<ln>) there first");
+    }
+    throw new Error("scope target: a part id or a labeled node's name");
+  }
+
   // ---------- public API ----------
   const agent = {
     ready,
@@ -294,7 +699,13 @@
         "                                 signals: 'V(label)', 'V(#id)', 'I(#id)', 'net N', {x,y}, {part,post}",
         "  run() / pause() / reset() / step(n) / fit()   fit() centers and zooms the view on the circuit",
         "  highlight(ids) / clearHighlight()   select parts so the human sees what you mean",
-        "  scope(id) / clearScopes()      put a part on a scope at the bottom, for the human (and screenshots)",
+        "  scopes()                       scopes with their settings; readScope(i, {maxPoints}) = what scope i shows (data + texts)",
+        "  addScope(id|'label', settings) new scope (settings.to = add to scope i, floating:true = undocked); scope() = same",
+        "  setScope(i, settings)          plots (voltage/current/power/…), scaleMode, channels, timePerDiv, trigger, readouts, xy, label",
+        "  scopeAction(i, action)         remove, stack, unstack, combine, removePlot, reset, dock, undock; stackAll… without i",
+        "  removeScope(i) / clearScopes()",
+        "  properties(id|'options')       a part's edit-dialog fields (or Other Options); setProperties(id, {field: value}, note)",
+        "  settings() / setSettings({…})  time step, speed sliders, voltage range, Options menu display flags",
         "  showLabels(bool, {nets:bool})  overlay #ids (yellow) and net numbers (blue) for screenshots",
         "  say(text) / unsay()            show a short note on the canvas",
         "  activity(n)                    recent actions by human and agent",
@@ -444,18 +855,155 @@
     },
     clearHighlight() { need(); for (const ce of elms()) ce.setSelected(false); app.repaint(); },
 
-    scope(id) {
-      // same as right-click > "View in New Scope": shows the part's voltage/current in a scope at the bottom
-      need();
-      const ce = findElm(id);
-      app.mouse.menuElm = ce;
-      app.commands.menuPerformed("elm", "viewInScope");
-      app.repaint();
-      addLog("agent", "added a scope for #" + id);
-      return { scopes: app.scopeManager.scopeCount };
-    },
+    scope(id, settings) { return this.addScope(id, settings); },
     fit() { need(); app.centerCircuit(); app.repaint(); return { transform: app.transform.slice() }; },
-    clearScopes() { need(); app.scopeManager.clearScopes(); app.repaint(); return { scopes: 0 }; },
+    clearScopes() {
+      need();
+      agentEdit("removed all scopes", () => {
+        app.scopeManager.clearScopes();
+        for (let i = elms().length - 1; i >= 0; i--) {        // and the undocked ones
+          const ce = elms()[i];
+          if (ce.isScopeElm && ce.isScopeElm()) { ce.delete(); elms().splice(i, 1); app.needAnalyze(); }
+        }
+      });
+      return { scopes: 0 };
+    },
+
+    // ----- scopes -----
+    scopes() { need(); return scopeEntries().map(scopeInfo); },
+
+    addScope(target, settings = {}) {
+      // as right-click > "View in New Scope" (or "View in Undocked Scope", "Add to Existing Scope")
+      need();
+      settings = settings || {};
+      const ce = partOrLabel(target);
+      const before = new Set(scopeEntries().map((e) => e.scope));
+      if (settings.to != null) scopeEntry(settings.to);       // check it exists
+      const what = typeof target === "number" ? "#" + target : JSON.stringify(target);
+      return agentEdit("added " + what + (settings.to != null ? " to scope " + settings.to : " to a new scope"), () => {
+        app.mouse.menuElm = ce;
+        try {
+          app.commands.menuPerformed("elm", settings.to != null ? "addToScope" + settings.to : settings.floating ? "viewInFloatScope" : "viewInScope");
+        } finally { app.mouse.menuElm = null; }
+        const list = scopeEntries();
+        let index = settings.to != null ? settings.to : list.findIndex((e) => !before.has(e.scope));
+        if (index < 0) throw new Error("no room for another scope (CircuitJS allows 20)");
+        const rest = Object.assign({}, settings); delete rest.to; delete rest.floating;
+        if (Object.keys(rest).length) applyScopeSettings(list[index].scope, rest);
+        return Object.assign({ scopes: list.length }, scopeInfo(list[index], index));
+      });
+    },
+
+    setScope(index, settings = {}) {
+      need();
+      const e = scopeEntry(index);
+      return agentEdit("changed scope " + index + ": " + Object.keys(settings).join(", "), () => {
+        applyScopeSettings(e.scope, settings);
+        return scopeInfo(scopeEntry(index), index);
+      });
+    },
+
+    removeScope(index) { return this.scopeAction(index, "remove"); },
+
+    scopeAction(index, action, plot) {
+      // a scope's right-click menu (remove, stack, …) or, without an index, the Scopes menu (stackAll, …)
+      need();
+      const global = { stackAll: "stackAll", unstackAll: "unstackAll", combineAll: "combineAll", separateAll: "separateAll" };
+      if (typeof index === "string" && global[index]) { plot = action; action = index; index = null; }
+      if (global[action]) {
+        agentEdit("scopes: " + action, () => { app.scopeManager[action](); });
+        return this.scopes();
+      }
+      const items = { remove: "remove", stack: "stack", unstack: "unstack", combine: "combine", removePlot: "removeplot",
+        reset: "reset", dock: "dock", undock: "undock", saveAsDefault: null };
+      if (!(action in items)) throw new Error("scope action: one of " + [...Object.keys(items), ...Object.keys(global)].join(", "));
+      const e = scopeEntry(index);
+      if ((action === "stack" || action === "unstack" || action === "combine" || action === "undock") && !e.docked)
+        throw new Error(action + ": only for docked scopes (scope " + index + " is undocked)");
+      if (action === "dock" && e.docked) throw new Error("scope " + index + " is already docked");
+      if (action === "removePlot" && !(plot >= 0 && plot < e.scope.visiblePlots.length)) throw new Error("removePlot: give a plot index 0.." + (e.scope.visiblePlots.length - 1));
+      agentEdit("scope " + index + ": " + action, () => {
+        if (action === "saveAsDefault") e.scope.saveAsDefault();
+        else {
+          scopeMenu(e, items[action], plot);
+          if (action === "dock" || action === "undock") app.needAnalyze();
+        }
+      }, { undo: action !== "saveAsDefault" && action !== "reset" });
+      return this.scopes();
+    },
+
+    readScope(index, opts = {}) {
+      // what the scope shows right now: per plot the min/max per pixel column, plus the drawn text
+      need();
+      const e = scopeEntry(index), s = e.scope;
+      const maxPoints = opts.maxPoints ?? 200;
+      const dt = app.sim.maxTimeStep * s.speed;
+      const out = scopeInfo(e, index);
+      out.texts = scopeTexts(s);
+      out.timePerDiv = round(s.gridStepX || out.timePerDiv);
+      out.triggered = s.trigger.isActive() ? s.isTriggered() : null;
+      out.plots = s.visiblePlots.map((p, i) => {
+        const d = plotInfo(s, p, i);
+        const sdi = s.overlays.makeSdi(p);
+        const lo = [], hi = [];
+        for (const k of sdi) { lo.push(sdi.getMin()); hi.push(sdi.getMax()); }
+        if (lo.length) {
+          let min = Infinity, max = -Infinity, sum = 0;
+          for (let k = 0; k < lo.length; k++) { min = Math.min(min, lo[k]); max = Math.max(max, hi[k]); sum += (lo[k] + hi[k]) / 2; }
+          d.stats = { min: round(min), max: round(max), pp: round(max - min), mean: round(sum / lo.length), columns: lo.length, seconds: round(lo.length * dt) };
+        } else d.stats = null;
+        d.unitsPerDiv = round(p.gridStepY);
+        if (maxPoints > 0 && lo.length) {
+          const stride = Math.max(1, Math.ceil(lo.length / maxPoints));
+          d.t = []; d.min = []; d.max = [];
+          for (let k = 0; k < lo.length; k += stride) {
+            let a = Infinity, b = -Infinity;
+            for (let j = k; j < Math.min(lo.length, k + stride); j++) { a = Math.min(a, lo[j]); b = Math.max(b, hi[j]); }
+            d.t.push(round(k * dt, 5)); d.min.push(round(a, 5)); d.max.push(round(b, 5));
+          }
+        }
+        return d;
+      });
+      return out;
+    },
+
+    // ----- part properties (the edit dialog), also 'options' = Other Options -----
+    properties(target) {
+      need();
+      const t = editableOf(target);
+      const out = { fields: editInfos(t.obj).map(fieldOf) };
+      if (t.part) { out.id = t.id; out.type = t.obj.getClassName().replace(/Elm$/, ""); }
+      else out.target = "options";
+      return out;
+    },
+
+    setProperties(target, values, note) {
+      need();
+      const t = editableOf(target);
+      const entries = entriesOf(values);
+      const what = t.part ? "#" + t.id : "Other Options";
+      agentEdit(note || "set " + what + " " + entries.map(([k, v]) => k + "=" + JSON.stringify(v)).join(", "), () => {
+        // one field at a time, re-reading the list: a choice (say, a waveform) can change the fields after it
+        for (const [k, v] of entries) setField(t.obj, t.part, k, v);
+        app.needAnalyze();
+      });
+      return this.properties(target);
+    },
+
+    // ----- simulation and display settings (Options menu, sidebar sliders, Other Options) -----
+    settings() { need(); return readSettings(); },
+
+    setSettings(values, note) {
+      need();
+      const entries = entriesOf(values);
+      // adjustTimeStep first: Other Options only has the minimum time step while it is on
+      entries.sort((a, b) => (b[0] === "adjustTimeStep") - (a[0] === "adjustTimeStep"));
+      agentEdit(note || "settings: " + entries.map(([k, v]) => k + "=" + JSON.stringify(v)).join(", "), () => {
+        for (const [k, v] of entries) applySetting(k, v);
+        app.needAnalyze();
+      });
+      return readSettings();
+    },
 
     showLabels(on = true, opts = {}) {
       labelsOn = !!on; netsOn = !!(opts.nets ?? false);

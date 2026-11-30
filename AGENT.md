@@ -32,7 +32,10 @@ agent.status();
    behavior over simulated time.
 5. **Look and show.** `agent.showLabels(true, {nets: true})`, then take a screenshot.
    `agent.highlight([ids])` selects parts so the human sees what you mean,
-   `agent.say("...")` puts a short note on the canvas, and `agent.scope(id)` adds a scope.
+   `agent.say("...")` puts a short note on the canvas, and `agent.addScope(id)` adds a scope.
+6. **Tune.** `agent.setProperties(id, {...})` changes a part's values (a source's waveform,
+   frequency, amplitude), `agent.setScope(i, {...})` what a scope shows, `agent.setSettings({...})`
+   the time step and display options.
 
 Be a good collaborator: don't rearrange parts the human placed unless asked, keep your
 additions tidy and readable, and say what you changed.
@@ -51,11 +54,16 @@ additions tidy and readable, and say what you changed.
 | `run()`, `pause()`, `reset()`, `step(n)` | simulation control. `reset()` also clears a convergence error |
 | `fit()` | centers and zooms the view on the whole circuit |
 | `highlight(ids)`, `clearHighlight()` | select parts on the canvas |
-| `scope(id)`, `clearScopes()` | scope at the bottom showing the part's voltage and current |
+| `scopes()`, `addScope(…)`, `setScope(…)`, `scopeAction(…)`, `readScope(…)`, `removeScope(i)`, `clearScopes()` | scopes: see [Scopes](#scopes). `scope(id)` = `addScope(id)` |
+| `properties(id)`, `setProperties(id, values, note)` | a part's edit-dialog fields (source waveform, frequency, …): see [Part properties](#part-properties). `'options'` instead of an id = the Other Options dialog |
+| `settings()`, `setSettings(values, note)` | time step, speed sliders, voltage range, display options: see [Settings](#settings) |
 | `showLabels(on, {nets})` | overlay: `#id` in yellow at each part, net numbers `n3` in blue at each post |
 | `say(text)`, `unsay()` | a note box on the canvas, signed "Claude" |
 | `activity(n)` | recent actions: `{t, who: 'agent'|'human', what}` |
 | `screenshot()` | the canvas (circuit, scopes, overlay, note) as PNG: `{mimeType, width, height, data}` with base64 `data` |
+
+Every change through `setProperties`, `setSettings` and the scope calls is one undo step for the
+human (Ctrl+Z) and is logged in `activity()`; it doesn't count as an unseen human change.
 
 **Signals** for `record`: `'V(out)'` (labeled node), `'V(#4)'` (voltage across part 4),
 `'I(#4)'` (current through part 4), `'net 3'`, `{x:256, y:176}`, `{part:4, post:1}`.
@@ -81,11 +89,120 @@ named; everything else above applies unchanged.
 | `control {action, n?}` | `run()`, `pause()`, `reset()`, `step(n)`, `fit()` |
 | `highlight {ids}` | `highlight(ids)`; an empty list → `clearHighlight()` |
 | `say {text}` | `say(text)`; empty text → `unsay()` |
-| `scope {id}` / `scope {clear: true}` | `scope(id)` / `clearScopes()` |
+| `scopes` | `scopes()` |
+| `scope {id \| label, to?, floating?, settings?}` / `scope {clear: true}` | `addScope(id or label, {...settings, to, floating})` / `clearScopes()` |
+| `scope_set {index, settings}` | `setScope(index, settings)` |
+| `scope_action {action, index?, plot?}` | `scopeAction(index, action, plot)`; the `…All` actions without index |
+| `scope_read {index, maxPoints?}` | `readScope(index, {maxPoints})` |
+| `properties {target}` | `properties(id or "options")` |
+| `set_properties {target, values, note?}` | `setProperties(target, values, note)` |
+| `settings` / `set_settings {values, note?}` | `settings()` / `setSettings(values, note)` |
 | `screenshot {labels?, nets?}` | `screenshot()` as an image; `labels`/`nets` turn on `showLabels` for this one shot |
 
 If no page is connected, a tool waits a few seconds and then says which URL to open. Keep the
 DuplexLab tab visible during `record`: browsers slow down background tabs.
+
+## Part properties
+
+Everything in a part's edit dialog (what the human gets by double-clicking it), field by field.
+This is how to change a source's waveform, frequency, amplitude, offset, duty cycle or phase,
+a resistor's value, a switch's position, and so on, without rewriting the XML.
+
+```js
+agent.properties(0)
+// {id: 0, type: "Voltage", fields: [
+//   {index: 0, name: "Voltage", kind: "number", value: 5},
+//   {index: 1, name: "Waveform", kind: "choice", options: ["D/C","A/C","Square Wave",…], value: "D/C"},
+//   {index: 2, name: "DC Offset (V)", kind: "number", value: 0}, …]}
+agent.setProperties(0, {Waveform: "A/C", "Max Voltage": 4, Frequency: "1k"}, "1 kHz test signal")
+```
+
+- **Fields** by name, case-insensitive; the part in parentheses can be left out (`"Frequency"`
+  for `"Frequency (Hz)"`). Or by index. Names are CircuitJS's English names, whatever language
+  the human's UI shows.
+- **Order matters.** Fields are set one after the other, as listed, and a choice can change the
+  fields after it: a DC source has no frequency until its waveform is AC, and "Voltage" becomes
+  "Max Voltage". Set the choice first (an object keeps its key order, except for number keys).
+- **Values:** numbers, or strings with SI prefixes (`"10k"`, `"4.7u"`, `"2k2"`, `"1meg"`); `true`/`false`
+  for checkboxes; a choice by option text or index; text and colors (`"#ff8000"`) as strings;
+  `true` presses a button.
+- **Errors** throw with the field's name: an unknown field (the message lists them all), a
+  value out of range, or a value the part quietly ignored ("… was not accepted; it is still
+  1000"). Fields before the failing one stay set.
+- A slider on the field (the human's "Sliders…") follows the new value.
+- `properties('options')` / `setProperties('options', …)` is the **Other Options** dialog
+  (time step, voltage color range, colors, decimal digits, solver, …); `setSettings` covers the
+  common ones by short names. "Change Language" is refused (it reloads the page).
+
+## Settings
+
+```js
+agent.settings()
+// {running, time, timeStep: 5e-6, adjustTimeStep: false, minTimeStep, currentTimeStep,
+//  speed: 172, speedRange: [0, 259], stepsPerFrame, currentSpeed: 50, powerBrightness: 50,
+//  voltageRange: 5, autoDCOnReset, solver: "auto", showCurrent: true, showVoltage: true, …}
+agent.setSettings({timeStep: "1u", showCurrent: false})
+```
+
+| Setting | What it is |
+|---|---|
+| `timeStep` | the (maximum) time step in seconds; `<cir ts>` |
+| `adjustTimeStep`, `minTimeStep` | let CircuitJS shrink the step when needed, down to `minTimeStep` (set in one call in any order) |
+| `speed` | "Simulation Speed" slider, 0–259; `stepsPerFrame` (read-only) is what it means: 0.1·e^((speed−61)/24) time steps per frame. Only wall-clock speed, not the waveforms |
+| `currentSpeed`, `powerBrightness` | the other two sidebar sliders, 1–99 |
+| `voltageRange` | volts for full voltage color |
+| `solver` | `"auto"`, `"dense"` or `"sparse"` |
+| `autoDCOnReset` | find the DC operating point on reset |
+| `decimalDigits`, `shortDecimalDigits`, `minFrameRate`, `showPropsOnCreate`, `showPropsOnClick`, `developerMode` | from Other Options |
+| `showCurrent`, `showVoltage`, `showPower`, `showValues`, `smallGrid`, `toolbar`, `crossHairs`, `europeanResistors`, `showOhm`, `iecGates`, `whiteBackground`, `conventionalCurrent`, `disableEditing`, `mouseWheelEdit` | the Options menu's check items. `showVoltage` and `showPower` exclude each other, as in the menu |
+| `running` | run or pause |
+
+## Scopes
+
+Scopes sit at the bottom of the canvas (docked) or on the canvas (undocked, a `Scope` part).
+They are numbered docked first, then undocked; the numbers shift when a scope goes away.
+
+```js
+agent.addScope("out", {frequency: true, rms: true, timePerDiv: "0.5m"})   // labeled node "out"
+agent.addScope(4, {voltage: false, current: true})                        // part 4's current
+agent.addScope(7, {to: 0})                                                // part 7 into scope 0
+agent.scopes()            // [{index, docked, column, title, label, plots: [{plot, part, label, quantity, units, color, …}],
+                          //   speed, timePerDiv, timeSpan, scaleMode, divisions, readouts: {...}, xy, trigger}]
+agent.setScope(0, {scaleMode: "manual", channels: [{plot: 0, scale: "1m"}], trigger: {mode: "normal", level: 0.5}})
+agent.readScope(0)        // what it shows now, see below
+agent.scopeAction(1, "combine"); agent.removeScope(0); agent.clearScopes()
+```
+
+A scope shows a part or a labeled node, not a bare net: to watch a net, put a labeled node
+(`<ln>`) on it first. A new scope plots voltage, plus current when "Show Current" is on
+(a transistor: Vce).
+
+**`setScope(index, settings)`** (also the `settings` of `addScope`); give only what changes:
+
+| Setting | Values |
+|---|---|
+| plotted quantities | `voltage`, `current`, `power`, `resistance`, `charge` (capacitors), transistors: `ib`, `ic`, `ie`, `vbe`, `vbc`, `vce`: `true`/`false`. `current: false` hides the current plots but keeps them (`hiddenPlots`) |
+| readouts | `peak`, `negativePeak`, `peakToPeak`, `frequency`, `average`, `rms`, `dutyCycle`, `phaseAngle`, `showScale` (H and V per division), `extendedInfo` (the part's info text): `true`/`false` |
+| spectrum | `spectrum` (FFT), `logSpectrum` |
+| horizontal | `timePerDiv` (seconds; the nearest power-of-two `speed` is used) or `speed` (time steps per pixel, 1–1024). Scopes stacked in one column share the speed |
+| vertical | `scaleMode`: `"auto"` (steps of 2), `"max"` (follows the maximum), `"manual"`; `divisions` (manual, default 8); `channels: [{plot, scale, position, acCoupled}]`: units per division (switches to manual), offset −200…200 (100 = half the height up), AC coupling (voltage plots) |
+| X/Y | `xy`: `"xy"` (plot `xyY` against plot `xyX`), `"vi"` (voltage against current), `"vceVsIc"`, or `false`; `xyIncludeOrigin`, `xyAlignX` |
+| trigger | `trigger: {mode: "free"\|"normal"\|"auto", edge: "rising"\|"falling", level, source}` (source = plot index) |
+| label | `label`: custom text, `null` for the default |
+
+**`scopeAction(index, action, plot)`**: the scope's right-click menu: `remove`, `stack` (onto
+the scope before it), `unstack`, `combine` (merge into the scope before it), `removePlot`
+(plot index), `reset`, `dock`, `undock`, `saveAsDefault` (new scopes get these settings, in
+the human's browser). Without an index, the Scopes menu: `stackAll`, `unstackAll`,
+`combineAll`, `separateAll`. Returns `scopes()`.
+
+**`readScope(index, {maxPoints})`**: what the scope displays right now: the settings as in
+`scopes()`, plus per plot `stats` (min, max, pp, mean over the screen, `columns`, `seconds`),
+`unitsPerDiv`, and the trace as `t` (seconds from the left edge), `min`, `max` per pixel column,
+merged down to `maxPoints` (default 200; 0 for stats only); and `texts`: the text the scope
+draws, as the human reads it (`"Max=2 V"`, `"P-P=4 V"`, `"1.412 Vrms"`, `"998.89 Hz"`, the label).
+Parts of the screen the simulation hasn't reached yet read 0. The readouts are the scope's own
+estimates (its frequency is a few per mille off); measure with `record` when the number matters.
 
 ## Circuit XML
 
@@ -110,7 +227,8 @@ DuplexLab tab visible during `record`: browsers slow down background tabs.
 - State attributes in the XML (`vd`, `i`, `vBE`, …) are the simulation state. Keep them for
   parts you don't touch; leave them out for new parts.
 - Scope lines `<o en="3" …>` point at parts by id. If you delete parts, drop the `<o>` lines
-  and use `scope(id)` again afterwards.
+  and use `addScope(id)` again afterwards. To change scopes, sources or settings, prefer
+  `setScope`, `setProperties` and `setSettings` over editing the XML.
 
 ### Common parts
 

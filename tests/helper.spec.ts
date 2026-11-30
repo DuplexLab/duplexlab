@@ -67,7 +67,8 @@ test.afterAll(async () => {
 test("lists the tools", async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name);
-  for (const n of ["status", "get_circuit", "set_circuit", "parts", "probe", "record", "highlight", "screenshot"])
+  for (const n of ["status", "get_circuit", "set_circuit", "parts", "probe", "record", "highlight", "screenshot",
+    "scopes", "scope", "scope_set", "scope_action", "scope_read", "properties", "set_properties", "settings", "set_settings"])
     expect(names).toContain(n);
   const set = tools.find((t) => t.name === "set_circuit")!;
   expect(set.description).toContain("wire *ends*");
@@ -150,6 +151,45 @@ test("parts, probe, highlight, get_circuit", async () => {
   expect(xml.content[0].text).toContain('l="0.01"');
   const status = await callJson(client, "status");
   expect(status).toMatchObject({ error: null, parts: 10, unseenChanges: 0 });
+});
+
+test("properties, settings and scopes through MCP", async () => {
+  const DIVIDER = `<cir f="1" ts="0.000005" ic="10" cb="50" pb="50" vr="5" mts="5e-11">
+  <v x="96 304 96 176" f="0" wf="0" maxv="5"/>
+  <r x="96 176 256 176" f="0" r="1000"/>
+  <r x="256 176 256 304" f="0" r="1000"/>
+  <w x="96 304 256 304" f="0"/>
+  <g x="256 304 256 336" f="0"/>
+  <ln x="256 176 320 176" f="4" te="out"/>
+</cir>`;
+  expect(await callJson(client, "set_circuit", { xml: DIVIDER, fit: true })).toMatchObject({ ok: true });
+  const p0 = await callJson(client, "properties", { target: 0 });
+  expect(p0.fields.find((f: any) => f.name === "Waveform").value).toBe("D/C");
+  const p1 = await callJson(client, "set_properties", { target: 0, values: { Waveform: "A/C", "Max Voltage": 4, Frequency: "1k" } });
+  expect(p1.fields.find((f: any) => f.name === "Frequency (Hz)").value).toBe(1000);
+  const bad = await call(client, "set_properties", { target: 1, values: { colour: 3 } });
+  expect(bad.isError).toBe(true);
+  expect(bad.content[0].text).toContain("no field 'colour'");
+  const opts = await callJson(client, "properties", { target: "options" });
+  expect(opts.fields[0].name).toBe("Time step size (s)");
+
+  const s = await callJson(client, "set_settings", { values: { timeStep: "2u", showCurrent: false } });
+  expect(s).toMatchObject({ timeStep: 2e-6, showCurrent: false });
+  expect(await callJson(client, "settings")).toMatchObject({ timeStep: 2e-6, showCurrent: false });
+
+  const sc = await callJson(client, "scope", { label: "out", settings: { frequency: true, timePerDiv: "0.5m" } });
+  expect(sc).toMatchObject({ index: 0, title: "out", readouts: { frequency: true } });
+  expect(sc.timePerDiv).toBe(0.0005);
+  expect((await callJson(client, "scope_set", { index: 0, settings: { rms: true, trigger: { mode: "auto" } } })).trigger.mode).toBe("auto");
+  await callJson(client, "record", { signals: ["V(out)"], seconds: 0.02, maxPoints: 0 }, 150_000);
+  const r = await callJson(client, "scope_read", { index: 0, maxPoints: 10 });
+  expect(r.plots[0].t.length).toBeLessThanOrEqual(10);
+  expect(Math.abs(r.plots[0].stats.max - 2)).toBeLessThan(0.02);   // half of the 4 V amplitude
+  expect(r.texts.some((t: string) => t.endsWith("Vrms"))).toBe(true);
+  expect(await callJson(client, "scopes")).toHaveLength(1);
+  expect(await callJson(client, "scope_action", { action: "remove", index: 0 })).toEqual([]);
+  await callJson(client, "set_settings", { values: { timeStep: "5u", showCurrent: true } });
+  expect(await callJson(client, "set_circuit", { xml: TANK, fit: true })).toMatchObject({ ok: true, parts: 10 });   // for the tests after this one
 });
 
 test("screenshot returns a PNG of the canvas", async () => {
