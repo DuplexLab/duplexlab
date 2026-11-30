@@ -110,14 +110,103 @@ Simulated time is not real time: 20 ms at a 1 µs time step is 20000 steps and c
     { text: z.string() },
     async (a) => json(a.text ? (await link.call("say", [a.text]), { shown: true }) : (await link.call("unsay"), { shown: false })));
 
+  const flag = (what: string) => z.boolean().optional().describe(what);
+  const num = z.union([z.number(), z.string()]);
+  const scopeSettings = z.object({
+    voltage: flag("plot the voltage"), current: flag("plot the current"), power: flag("plot the power consumed"),
+    resistance: flag("plot the resistance"), charge: flag("plot the charge (capacitors)"),
+    ib: flag("transistor base current"), ic: flag("collector current"), ie: flag("emitter current"),
+    vbe: flag("transistor Vbe"), vbc: flag("Vbc"), vce: flag("Vce"),
+    showScale: flag("readout: time and value per division"), peak: flag("readout: Max="), negativePeak: flag("readout: Min="),
+    peakToPeak: flag("readout: P-P="), frequency: flag("readout: frequency"), average: flag("readout: average"),
+    rms: flag("readout: RMS"), dutyCycle: flag("readout: duty cycle"), phaseAngle: flag("readout: phase angle (with spectrum)"),
+    extendedInfo: flag("readout: the part's info text"), spectrum: flag("show the FFT spectrum"), logSpectrum: flag("log scale for the spectrum"),
+    xy: z.union([z.enum(["xy", "vi", "vceVsIc"]), z.literal(false)]).optional().describe("'xy' plots plot xyY against plot xyX, 'vi' voltage against current, 'vceVsIc' a transistor's Vce against Ic, false back to time plots"),
+    xyX: z.number().int().optional().describe("plot index on the X axis (xy mode)"), xyY: z.number().int().optional().describe("plot index on the Y axis"),
+    xyIncludeOrigin: flag("keep (0,0) in view"), xyAlignX: flag("share the X range with other aligned scopes"),
+    scaleMode: z.enum(["auto", "max", "manual"]).optional().describe("vertical scale: auto (powers of two), max (follows the maximum), manual (per-channel scale)"),
+    divisions: z.number().int().positive().optional().describe("vertical divisions in manual mode (default 8)"),
+    channels: z.array(z.object({
+      plot: z.number().int().describe("plot index, as in scopes"),
+      scale: num.optional().describe("units per division (switches to manual scale)"),
+      position: z.number().optional().describe("vertical offset, -200..200 (100 = half the height up)"),
+      acCoupled: z.boolean().optional().describe("AC coupling (voltage plots only)"),
+    })).optional(),
+    timePerDiv: num.optional().describe("horizontal scale in seconds per division; the nearest power-of-two speed is used"),
+    speed: z.number().int().optional().describe("instead of timePerDiv: time steps per pixel, 1..1024"),
+    trigger: z.object({
+      mode: z.enum(["free", "normal", "auto"]).optional(), edge: z.enum(["rising", "falling"]).optional(),
+      level: num.optional(), source: z.number().int().optional().describe("plot index"),
+    }).optional(),
+    label: z.string().nullable().optional().describe("custom label; empty or null for the default"),
+  }).passthrough();
+
+  tool("scopes", "List the scopes",
+    "All scopes with their settings: index (docked scopes first, then undocked ones), the plots (part id, quantity, units, color), speed and timePerDiv, scaleMode, readouts switched on, X/Y mode, trigger. Use the index with scope_set, scope_action and scope_read.",
+    {}, async () => json(await link.call("scopes")), true);
+
   tool("scope", "Add or clear scopes",
-    "Adds a scope at the bottom of the canvas showing a part's voltage and current (as the human's \"View in New Scope\"), or with clear: true removes all scopes.",
-    { id: z.number().int().optional().describe("part id"), clear: z.boolean().optional() },
+    `Adds a scope at the bottom of the canvas for a part (id) or a labeled node (label), as the human's "View in New Scope", and applies the optional settings (see scope_set) in the same step. to: add the plot to existing scope n instead ("Add to Existing Scope"); floating: an undocked scope on the canvas. clear: true removes all scopes. A scope shows parts, not nets: to watch a net, put a labeled node there first.`,
+    {
+      id: z.number().int().optional().describe("part id"),
+      label: z.string().optional().describe("a labeled node's name, instead of id"),
+      to: z.number().int().optional().describe("add to this existing scope"),
+      floating: z.boolean().optional().describe("an undocked scope on the canvas"),
+      settings: scopeSettings.optional(),
+      clear: z.boolean().optional(),
+    },
     async (a) => {
       if (a.clear) return json(await link.call("clearScopes"));
-      if (a.id == null) throw new Error("give a part id, or clear: true");
-      return json(await link.call("scope", [a.id]));
+      const target = a.id ?? a.label;
+      if (target == null) throw new Error("give a part id or a label, or clear: true");
+      const settings: Record<string, unknown> = { ...(a.settings ?? {}) };
+      if (a.to != null) settings.to = a.to;
+      if (a.floating) settings.floating = true;
+      return json(await link.call("addScope", [target, settings]));
     });
+
+  tool("scope_set", "Change a scope's settings",
+    "Everything in the scope's Properties dialog: what is plotted (voltage, current, power, …), vertical scale (scaleMode, channels with scale/position/AC coupling, divisions), horizontal scale (timePerDiv or speed), readouts (frequency, rms, peakToPeak, dutyCycle, …), spectrum, X/Y plots, trigger, label. Give only what you change. One Ctrl+Z undoes it. Returns the scope's new settings.",
+    { index: z.number().int().describe("scope index, as in scopes"), settings: scopeSettings },
+    async (a) => json(await link.call("setScope", [a.index, a.settings])));
+
+  tool("scope_action", "Scope menu commands",
+    "A scope's right-click menu: remove, stack (onto the scope before it), unstack, combine (merge into the scope before it), removePlot (plot index), reset, dock, undock, saveAsDefault. Without an index, the Scopes menu: stackAll, unstackAll, combineAll, separateAll. Returns the scopes afterwards; indices shift when scopes go away.",
+    {
+      action: z.enum(["remove", "stack", "unstack", "combine", "removePlot", "reset", "dock", "undock", "saveAsDefault", "stackAll", "unstackAll", "combineAll", "separateAll"]),
+      index: z.number().int().optional().describe("scope index (not for the *All actions)"),
+      plot: z.number().int().optional().describe("for removePlot: the plot index"),
+    },
+    async (a) => json(a.action.endsWith("All") ? await link.call("scopeAction", [a.action]) : await link.call("scopeAction", [a.index, a.action, a.plot])));
+
+  tool("scope_read", "Read what a scope shows",
+    "What the scope displays right now: per plot the min/max per pixel column over the visible time span (decimated to maxPoints; t in seconds from the left edge), stats (min, max, pp, mean), units per division, and texts: the readouts exactly as drawn (\"Max=2 V\", \"1 kHz\", \"1.41 Vrms\", …). For precise measurements over simulated time use record.",
+    { index: z.number().int(), maxPoints: z.number().int().min(0).optional().describe("points per plot (default 200; 0 for stats only)") },
+    async (a) => json(await link.call("readScope", [a.index, { maxPoints: a.maxPoints ?? 200 }])), true);
+
+  tool("properties", "A part's properties",
+    "The fields of a part's edit dialog (double-click in the UI): per field its index, name, kind (number, text, checkbox, choice with options, color, button, textarea) and value. target \"options\" gives the Other Options dialog instead (time step, voltage color range, colors, decimal digits, solver, …). Use with set_properties, e.g. for a source's waveform, frequency, amplitude, offset, duty cycle or phase.",
+    { target: z.union([z.number().int(), z.literal("options")]).describe("part id, or \"options\"") },
+    async (a) => json(await link.call("properties", [a.target])), true);
+
+  tool("set_properties", "Change a part's properties",
+    `Sets fields of a part's edit dialog (or of Other Options with target "options"), as the human would, in the given order: a choice such as Waveform can add or change the fields after it, so set it first. Fields by name (case-insensitive; the part in parentheses can be left out: "Frequency" for "Frequency (Hz)") or index. Numbers take SI prefixes as strings ("10k", "4.7u", "2k2"); checkboxes true/false; choices by option text or index. One Ctrl+Z undoes it. Returns the fields afterwards.
+Example: {target: 3, values: {"Waveform": "A/C", "Max Voltage": 2, "Frequency": "1k"}}`,
+    {
+      target: z.union([z.number().int(), z.literal("options")]),
+      values: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])).describe("{field name or index: value}"),
+      note: z.string().optional(),
+    },
+    async (a) => json(await link.call("setProperties", [a.target, a.values, a.note])));
+
+  tool("settings", "Simulation and display settings",
+    "The simulation settings (timeStep, adjustTimeStep, minTimeStep, speed slider 0-260 and stepsPerFrame, currentSpeed and powerBrightness sliders 1-100, voltageRange, solver, autoDCOnReset) and the Options menu's display flags (showCurrent, showVoltage, showPower, showValues, smallGrid, europeanResistors, iecGates, whiteBackground, conventionalCurrent, …).",
+    {}, async () => json(await link.call("settings")), true);
+
+  tool("set_settings", "Change settings",
+    "Changes any of the keys settings returns (except the read-only time, currentTimeStep, stepsPerFrame, speedRange), plus running. timeStep in seconds (numbers or strings like \"1u\"). showVoltage and showPower exclude each other, as in the menu. Returns all settings afterwards. Other Options fields not covered here: set_properties with target \"options\".",
+    { values: z.record(z.string(), z.union([z.number(), z.string(), z.boolean()])), note: z.string().optional() },
+    async (a) => json(await link.call("setSettings", [a.values, a.note])));
 
   tool("screenshot", "Screenshot of the canvas",
     "The circuit canvas as the human sees it (circuit and scopes, plus the note box), as a PNG. labels: true overlays part ids (#4, yellow) and nets: true net numbers (n3, blue), for this screenshot only, so you can map what you see back to parts.",

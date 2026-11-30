@@ -51,3 +51,15 @@ g 256 304 256 336 0
 w 256 176 368 176 0
 207 368 176 416 176 4 out
 `;
+
+// A voltage source (part 0, DC 5 V) driving a divider of two 1 kΩ resistors (parts 1 and 2),
+// the midpoint labeled "out". With an AC waveform, out swings at half the source amplitude.
+export const DIVIDER_VALUES = { V: 5, R1: 1000, R2: 1000 };
+export const DIVIDER = `<cir f="1" ts="0.000005" ic="10" cb="50" pb="50" vr="5" mts="5e-11">
+  <v x="96 304 96 176" f="0" wf="0" maxv="5"/>
+  <r x="96 176 256 176" f="0" r="1000"/>
+  <r x="256 176 256 304" f="0" r="1000"/>
+  <w x="96 304 256 304" f="0"/>
+  <g x="256 304 256 336" f="0"/>
+  <ln x="256 176 320 176" f="4" te="out"/>
+</cir>`;

@@ -16,7 +16,9 @@ A working first version: CircuitJS plus an agent API, driven by Claude from the 
   - replace the circuit; one Ctrl+Z undoes it, and unreadable input leaves the circuit alone
   - `changes()`: a diff of what the human edited, plus an activity log
   - `probe()` and `record()`: measurements over simulated time, using CircuitJS's own per-timestep hook, with stats and a `settle` option
-  - `highlight()`, `scope()`, `say()` (a note box), `fit()`
+  - `highlight()`, `say()` (a note box), `fit()`
+  - scopes: list, add (part, labeled node, existing or undocked scope), every setting of the scope's Properties dialog, its right-click menu, and `readScope()`: the trace and the readout texts as drawn
+  - part properties through the edit dialog's fields (`properties()` / `setProperties()`: a source's waveform, frequency, amplitude…; also the Other Options dialog), and the simulation and display settings (`settings()` / `setSettings()`: time step, sliders, Options menu)
   - an overlay of part IDs and net numbers, so screenshots map back to parts
 - **`AGENT.md`**: the workflow, API, XML format, a cheat sheet of common parts with verified pin order, and gotchas.
 - **How it runs today:** the `duplexlab` helper (Decision 7) serves the page and is an MCP server; Claude Code or Claude Desktop starts it and drives the page through MCP tools. Driving the page from the built-in browser's JavaScript tool still works too.
@@ -52,7 +54,7 @@ Effectively full control of the page, at three levels. Promote anything used oft
 | Level | What it is | Reaches | Stability |
 | --- | --- | --- | --- |
 | 1. Curated API | `window.agent` | read, edit, measure, highlight, notes, overlays | stable, documented in `AGENT.md`; the default |
-| 2. App object | `window.__app` | any menu command via `commands.menuPerformed(menu, item)` (45 palette commands plus element context actions); part property dialogs via `getEditInfo(n)` / `setEditValue(n, ei)` (reading verified, writing not yet); undo manager, scope manager, loader, simulation, mouse, menus | internal, can change upstream |
+| 2. App object | `window.__app` | any menu command via `commands.menuPerformed(menu, item)` (45 palette commands plus element context actions); part property dialogs via `getEditInfo(n)` / `setEditValue(n, ei)` (reading and writing in `agent.js`: `setProperties` fills the `EditInfo` as the dialog would, with a stand-in `textf`, since many parts read `ei.textf.value`); undo manager, scope manager, loader, simulation, mouse, menus | internal, can change upstream |
 | 3. Mouse, keyboard, screenshots | the browser pane | anything a human can do | slow, imprecise; the fallback |
 
 ### Limits
@@ -69,8 +71,7 @@ Next up: the helper is in (stage 1, Decision 7); after that, instruments and fir
 
 - **Repos** under the GitHub org `DuplexLab`: `DuplexLab/circuitjs1`, our CircuitJS fork tracking upstream, holding only changes to CircuitJS itself on one branch, `duplexlab` (Decision 8): patches of general use such as the app-exposure flag, designators and figure export, each offered upstream as a pull request, next to everything we need that upstream won't want, such as hooks for the agent layer; and `DuplexLab/duplexlab`, the distributable product (helper program, agent API, MCP server, MCU adapters, docs, tests) with the fork as a submodule pinned to a commit. Users get the built CircuitJS in the package and never see the submodule. No more patched zips.
 - Extend the curated API:
-  - `set(id, field, value)` through the edit-info mechanism
-  - toggle switches, set sliders
+  - toggle switches, set sliders (a switch's position and a pot's value already work through `setProperties`)
   - `menu("File", "Export As Text")`-style commands by name
   - add and remove single parts without a full replace, if the full replace feels heavy
 - Agent highlights in orange (the user's selection stays teal) and movable notes that can attach to a part or node with a leader line; teaching goals checked by the page (see Decisions).
@@ -211,5 +212,5 @@ As of 29 Nov 2026: build for a general audience, no real-time agent, and live wi
    - **Several pages:** the most recently connected one gets the calls; the others stay connected as fallbacks. A helper opens the browser at startup only if no page (re)connects within 3.5 s, so a tab left open from an earlier run gets reused.
    - **Security:** `/bridge` only accepts an Origin of the helper's own `http://localhost:<port>` or `http://127.0.0.1:<port>` (any website could otherwise drive a localhost socket); `/relay` only accepts connections without an Origin (local processes, not browsers); every request needs a localhost Host header (against DNS rebinding). The bridge only runs in pages the helper serves: the helper injects `window.DUPLEXLAB_BRIDGE` into the HTML, so the page served any other way stays quiet.
    - **No page connected:** a tool call waits up to 8 s for one (the helper just opened the browser), then fails with "open http://localhost:8765/".
-   - **Tools:** `status`, `get_circuit`, `changes`, `set_circuit`, `parts`, `probe`, `record`, `control` (run/pause/reset/step/fit), `highlight`, `say`, `scope`, `screenshot`. Screenshots are taken by the page (`agent.screenshot()`: the CircuitJS canvas plus the id/net overlay and the note box, as PNG), so they work without browser automation. `record` got a real-time `timeout`, because a background tab barely simulates.
+   - **Tools:** `status`, `get_circuit`, `changes`, `set_circuit`, `parts`, `probe`, `record`, `control` (run/pause/reset/step/fit), `highlight`, `say`, `scope`, `screenshot`; since then `scopes`, `scope_set`, `scope_action`, `scope_read`, `properties`, `set_properties`, `settings`, `set_settings`. Screenshots are taken by the page (`agent.screenshot()`: the CircuitJS canvas plus the id/net overlay and the note box, as PNG), so they work without browser automation. `record` got a real-time `timeout`, because a background tab barely simulates.
 8. **Fork workflow (29 Nov 2026):** one branch, `duplexlab` (the fork's default), instead of the planned `patches` + `duplexlab` pair: a second branch only duplicated what a cherry-pick onto `upstream/master` gives when a change is offered. Upstream is merged in, never rebased onto, so every commit the submodule ever pinned stays reachable and no force-push is needed; the cost is a less tidy history, and a conflict resolved in a merge may have to be resolved again when cherry-picking for upstream. If the patch stack grows, switching to rebase plus a tag on each old tip is possible. Upstream candidates are issues in the fork labeled `upstream` (commit IDs, draft PR text, status, link to the upstream PR); no tags, since those can't carry status and would repeat the issue's commit list.
