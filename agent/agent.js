@@ -34,7 +34,23 @@
   // ---------- helpers ----------
   function need() { if (!app) throw new Error("CircuitJS not loaded yet: await agent.ready"); }
   function elms() { return app.elmList; }
-  function stateless() { return app.dumpCircuit(false); }
+  function stateless() { return realSpeed(() => app.dumpCircuit(false)); }
+
+  // record() runs the simulation flat out: it shadows app.getIterCount (what the speed slider
+  // sets: time steps per frame) without moving the slider. CircuitJS still ends each frame after
+  // 1000/minFrameRate ms, so the page stays responsive. The circuit dump stores the speed too
+  // ("ic"), so dumps are taken with the real speed.
+  const FULL_SPEED = 0.1 * Math.exp((260 - 61) / 24);    // the slider's maximum
+  function fullSpeed(on) {
+    if (on) app.getIterCount = () => FULL_SPEED;
+    else delete app.getIterCount;
+  }
+  function realSpeed(fn) {
+    if (!Object.prototype.hasOwnProperty.call(app, "getIterCount")) return fn();
+    const fast = app.getIterCount;
+    delete app.getIterCount;
+    try { return fn(); } finally { app.getIterCount = fast; }
+  }
   function addLog(who, what) {
     log.push({ t: new Date().toISOString().slice(11, 19), who, what });
     if (log.length > 200) log.shift();
@@ -151,15 +167,10 @@
     let min = Infinity, max = -Infinity, sum = 0, sq = 0;
     for (const x of v) { if (x < min) min = x; if (x > max) max = x; sum += x; sq += x * x; }
     const mean = sum / n;
-    // frequency from crossings of the midpoint, with hysteresis
-    const mid = (min + max) / 2, hyst = (max - min) * 0.1;
-    let state = null, ups = [];
-    for (let i = 0; i < n; i++) {
-      if (v[i] > mid + hyst) { if (state === "lo") ups.push(t[i]); state = "hi"; }
-      else if (v[i] < mid - hyst) state = "lo";
-    }
-    let freq = null;
-    if (ups.length >= 2 && max - min > 1e-9) freq = (ups.length - 1) / (ups[ups.length - 1] - ups[0]);
+    // frequency: CircuitJS's own measurement, the same one as the scope's frequency readout
+    // (rising crossings of the mean, interpolated between samples)
+    const fm = sim.measureFrequency(v, t);
+    const freq = fm ? fm.frequency : null;
     return {
       min: round(min), max: round(max), mean: round(mean), pp: round(max - min),
       rms: round(Math.sqrt(sq / n)), first: round(v[0]), last: round(v[n - 1]), freq: round(freq),
@@ -201,6 +212,7 @@
   }
   function finishRecording() {
     const r = recorder; recorder = null;
+    if (r.fast) fullSpeed(false);
     if (r.stopAfter) app.setSimRunning(false);
     r.resolve(r);
   }
@@ -695,7 +707,7 @@
         "  setCircuit(xml, note?, {fit})  replace circuit; keeps view unless fit:true; undoable with Ctrl+Z. XML or classic text",
         "  changes()                      what the human changed since you last looked: {added:[lines], removed:[lines]}",
         "  probe(target)                  target: id | 'label' | {x,y} | 'net 3'. Voltages, current, info",
-        "  record(signals, seconds, {settle, maxPoints, timeout})   promise: stats (+ samples) over sim time; settle = seconds to skip first",
+        "  record(signals, seconds, {settle, maxPoints, timeout, realtime})   promise: stats (+ samples) over sim time, at full speed; settle = seconds to skip first",
         "                                 signals: 'V(label)', 'V(#id)', 'I(#id)', 'net N', {x,y}, {part,post}",
         "  run() / pause() / reset() / step(n) / fit()   fit() centers and zooms the view on the circuit",
         "  highlight(ids) / clearHighlight()   select parts so the human sees what you mean",
@@ -727,7 +739,7 @@
       };
     },
 
-    getCircuit() { need(); baseline = stateless(); return app.dumpCircuit(true); },
+    getCircuit() { need(); baseline = stateless(); return realSpeed(() => app.dumpCircuit(true)); },
 
     parts(opts = {}) {
       need();
@@ -817,13 +829,15 @@
         };
         const rec = recorder = {
           fns, t: [], v: fns.map(() => []), t0: sim.getTime() + (opts.settle || 0), duration: seconds,
-          maxSteps: opts.maxSteps || 2e6, stopAfter: !wasRunning, resolve: finish,
+          maxSteps: opts.maxSteps || 2e6, stopAfter: !wasRunning, resolve: finish, fast: !opts.realtime,
         };
+        if (rec.fast) fullSpeed(true);
         if (opts.timeout > 0) {
           // a real-time limit: browsers throttle timers in background tabs, so the simulation crawls there
           timer = setTimeout(() => {
             if (recorder !== rec) return;
             recorder = null;
+            if (rec.fast) fullSpeed(false);
             if (rec.stopAfter) app.setSimRunning(false);
             const got = rec.t.length ? rec.t[rec.t.length - 1] - rec.t0 : 0;
             reject(new Error("record timed out after " + opts.timeout + " s of real time, with " + round(got, 4) + " of " + seconds +
