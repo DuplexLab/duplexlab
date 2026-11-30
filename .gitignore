@@ -5,3 +5,5 @@ playwright-report/
 tests/out/
 .DS_Store
 helper/dist/
+.claude/worktrees/
+.claude/settings.local.json
