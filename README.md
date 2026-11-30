@@ -47,7 +47,8 @@ work on that page: `status`, `get_circuit`, `set_circuit`, `parts`, `probe`, `re
 `highlight`, `screenshot` and a few more (see "MCP tools" in `AGENT.md`). Build once with
 `npm run build` (or `npm start`), then register it with an absolute path.
 
-**Claude Code:**
+**Claude Code:** in this repo, nothing to do: `.mcp.json` registers the helper for sessions
+started here (Claude Code asks once to approve it). To use it from anywhere:
 
 ```
 claude mcp add --scope user duplexlab -- node /absolute/path/to/duplexlab/helper/dist/main.js
