@@ -27,7 +27,10 @@ update it when a decision changes.
     anything upstream. Don't write `#N` in commit messages that go upstream (it would link to
     *their* issue N); use the issue's full URL. In the fork's issues, write upstream references
     as code (`` `pfalstad/circuitjs1#453` ``): a link shows up as "mentioned this" in the
-    upstream PR's timeline and stays there even after the link is edited out.
+    upstream PR's timeline and stays there even after the link is edited out. Commit messages in
+    this repo can't name upstream issues at all (GitHub links them even inside backticks). The
+    hook `scripts/hooks/no-upstream-links.mjs` (in `.claude/settings.json`) blocks `gh` writes and
+    commits that break this; it doesn't see text typed into github.com in a browser.
 
 Never put DuplexLab code into the fork, and never edit CircuitJS inside this repo's submodule
 checkout without committing it in the fork.
@@ -40,7 +43,7 @@ agent/            agent.js: the in-page agent API (window.agent); bridge.js: the
 helper/           the `duplexlab` program (TypeScript in src/, tsc → helper/dist/, not committed):
                   serves dist/, WebSocket bridge to the page (/bridge), MCP server over stdio
 scripts/          build.mjs (assembles dist/, compiles the helper), serve.mjs (plain static server
-                  for the tests; no bridge, no MCP)
+                  for the tests; no bridge, no MCP); hooks/: Claude Code hooks
 tests/            Playwright tests (*.spec.ts) that drive the page through window.agent
 examples/         firmware and circuit examples
 reference/        generated reference data (e.g. part-tags.json)
