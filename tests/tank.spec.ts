@@ -1,7 +1,7 @@
 // LC tank 10 µF ‖ 10 mH ‖ 1 kΩ, capacitor charged to 5 V at t = 0 (tank.py, tank2.py).
 // Parallel RLC, underdamped: v(t) = V0 e^(-αt) (cos ωd t - α/ωd sin ωd t)
 // with α = 1/(2RC) = 50 /s (τ = 2RC = 20 ms), ω0 = 1/√(LC), ωd = √(ω0² - α²) ≈ 2π·503 Hz.
-import { test, expect, expectNear, setCircuit, recordFromReset, frequency, peaks, fitLine, sampleAt } from "./fixtures";
+import { test, expect, expectNear, setCircuit, recordFromReset, frequency, peaks, fitLine, sampleAt, dump } from "./fixtures";
 import { TANK, TANK_VALUES } from "./circuits";
 
 const { C, L, R, V0 } = TANK_VALUES;
@@ -42,4 +42,27 @@ test("LC tank rings at 1/(2π√LC) and decays with τ = 2RC", async ({ agentPag
   // and the envelope there: the peak nearest 20 ms against V0 e^(-t/τ), ±3 %
   const p20 = pk.reduce((a, b) => (Math.abs(b[0] - 0.02) < Math.abs(a[0] - 0.02) ? b : a));
   expectNear(p20[1], V0 * Math.exp(-p20[0] / tau), 0.03, `peak at ${p20[0]} s (V)`);
+});
+
+test("record() runs at full speed whatever the speed slider says, and leaves the slider alone", async ({ agentPage: page }) => {
+  expect((await setCircuit(page, TANK, "LC tank")).ok).toBe(true);
+  // the slider at CircuitJS's default (117): about 165 time steps per second of real time, so
+  // these 20 ms at 1 µs (20,000 steps) took about two minutes before record() ran flat out
+  await page.evaluate(() => (window as any).__app.ui.speedBar.setValue(117));
+  const before = await dump(page);
+  const r = await page.evaluate(async () => {
+    const a = (window as any).agent, app = (window as any).__app;
+    a.pause(); a.reset(); a.pause();
+    const t0 = performance.now();
+    const rec = await a.record(["V(tank)"], 0.02, { maxPoints: 0 });
+    return { ms: performance.now() - t0, steps: rec.steps, freq: rec.signals["V(tank)"].stats.freq, slider: app.ui.speedBar.getValue(), own: Object.prototype.hasOwnProperty.call(app, "getIterCount") };
+  });
+  test.info().annotations.push({ type: "measured", description: `${r.steps} steps in ${r.ms.toFixed(0)} ms` });
+  expect(r.steps).toBeGreaterThan(19_000);
+  expect(r.ms, "20,000 steps of real time (ms)").toBeLessThan(15_000);   // ~1 s here; 2 min before
+  expect(r.slider).toBe(117);
+  expect(r.own, "the full-speed override is removed afterwards").toBe(false);
+  expect(await dump(page), "the stored speed (ic) is unchanged").toBe(before);
+  // stats.freq: crossings of the mean, interpolated. The MCP run read 500.8 Hz here before (−0.5 %)
+  expectNear(r.freq, fd, 0.002, "record() stats.freq on the tank (Hz)");
 });

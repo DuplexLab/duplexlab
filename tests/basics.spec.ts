@@ -26,9 +26,10 @@ test("record() on the LRC example: series LC rings at 1/(2π√LC) ≈ 41 Hz", a
   // ±2 %: 5 µs steps are ~4900 per period, so integration error is negligible
   expectNear(frequency(vc.t, vc.v), f, 0.02, "LRC capacitor voltage frequency (Hz)");
   expectNear(frequency(il.t, il.v), f, 0.02, "LRC inductor current frequency (Hz)");
-  // agent.js's own estimate (midpoint crossings with hysteresis) reads a little low on a
-  // decaying signal; it should still be within 3 %
-  expectNear(vc.stats.freq!, f, 0.03, "record() stats.freq (Hz)");
+  // agent.js's own estimate (interpolated crossings of the mean) agrees with ours to 0.2 %
+  // (it used midpoint crossings with hysteresis, which read 0.5 % low on a decaying signal)
+  expectNear(vc.stats.freq!, frequency(vc.t, vc.v), 0.002, "record() stats.freq vs. crossings (Hz)");
+  expectNear(vc.stats.freq!, f, 0.02, "record() stats.freq (Hz)");
   expect(vc.stats.pp).toBeGreaterThan(15);
 });
 
