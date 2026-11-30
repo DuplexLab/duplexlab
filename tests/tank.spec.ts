@@ -66,3 +66,50 @@ test("record() runs at full speed whatever the speed slider says, and leaves the
   // stats.freq: crossings of the mean, interpolated. The MCP run read 500.8 Hz here before (−0.5 %)
   expectNear(r.freq, fd, 0.002, "record() stats.freq on the tank (Hz)");
 });
+
+test("the scope's frequency readout stays on after a reset, and record() reports the same frequency", async ({ agentPage: page }) => {
+  test.setTimeout(60_000);
+  expect((await setCircuit(page, TANK, "LC tank")).ok).toBe(true);
+  // a scope on the capacitor with the frequency readout on; capture the readout text per frame
+  const r = await page.evaluate(async () => {
+    const a = (window as any).agent, app = (window as any).__app;
+    a.scope(0);
+    const scope = app.scopeManager.scopes[0];
+    scope.showFreqF(true);
+    a.pause(); a.reset(); a.pause();
+    app.ui.speedBar.setValue(180);           // ~2300 steps/s: the ringing scrolls in over ~15 s of frames
+    let text: string[] = [];
+    const orig = scope.overlays.drawInfoText;
+    scope.overlays.drawInfoText = function (g: any, s: string) { text.push(s); return orig.call(this, g, s); };
+    const frames: { t: number; hz: string | null }[] = [];
+    app.setSimRunning(true);
+    await new Promise<void>((resolve) => {
+      const tick = () => {
+        const hz = text.find((s) => /Hz/.test(s)) ?? null;
+        frames.push({ t: app.sim.t, hz });
+        text = [];
+        if (app.sim.t < 0.04) requestAnimationFrame(tick); else resolve();
+      };
+      requestAnimationFrame(tick);
+    });
+    app.setSimRunning(false);
+    scope.overlays.drawInfoText = orig;
+    return frames;
+  });
+  // after 3 periods (6 ms) every redrawn frame must show the readout; it flickered for ~15
+  // periods before. (A frame in which the simulation didn't advance isn't redrawn: skip those.)
+  const late = r.filter((f, i) => f.t > 0.006 && f.t !== r[i - 1].t);
+  const hidden = late.filter((f) => f.hz == null).length;
+  test.info().annotations.push({ type: "measured", description: `${late.length} frames after 6 ms, ${hidden} without a readout` });
+  expect(late.length).toBeGreaterThan(20);
+  expect(hidden, "frames without a frequency readout after 6 ms").toBe(0);
+  // the readout itself: "503.xx Hz" (CircuitJS formats with 3 significant digits plus unit)
+  const shown = late.map((f) => parseFloat(f.hz!));
+  for (const hz of shown) expectNear(hz, fd, 0.01, "scope frequency readout (Hz)");
+
+  // record() uses the same measurement (window.CircuitJS1.measureFrequency) on its samples
+  const rec = await recordFromReset(page, ["V(tank)"], 0.02, { maxPoints: 30_000 });
+  const tr = rec.signals["V(tank)"];
+  const same = await page.evaluate(([t, v]) => (window as any).CircuitJS1.measureFrequency(v, t).frequency, [tr.t, tr.v] as const);
+  expectNear(tr.stats.freq!, same, 1e-4, "record() stats.freq vs. CircuitJS1.measureFrequency (Hz)");
+});

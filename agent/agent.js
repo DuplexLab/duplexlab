@@ -155,19 +155,10 @@
     let min = Infinity, max = -Infinity, sum = 0, sq = 0;
     for (const x of v) { if (x < min) min = x; if (x > max) max = x; sum += x; sq += x * x; }
     const mean = sum / n;
-    // frequency from rising crossings of the mean, interpolated between samples. A crossing
-    // counts only once the signal has been below mean - hyst and then rises above mean + hyst,
-    // so noise near the level doesn't add crossings; the time is where it passed the mean itself
-    // (the old midpoint-with-hysteresis times drifted with a decaying amplitude and read low)
-    const hyst = (max - min) * 0.1;
-    let armed = false, cross = null; const ups = [];
-    for (let i = 0; i < n; i++) {
-      if (i > 0 && v[i - 1] < mean && v[i] >= mean) cross = t[i - 1] + ((mean - v[i - 1]) / (v[i] - v[i - 1])) * (t[i] - t[i - 1]);
-      if (v[i] < mean - hyst) armed = true;
-      else if (armed && v[i] > mean + hyst && cross != null) { ups.push(cross); armed = false; }
-    }
-    let freq = null;
-    if (ups.length >= 2 && max - min > 1e-9) freq = (ups.length - 1) / (ups[ups.length - 1] - ups[0]);
+    // frequency: CircuitJS's own measurement, the same one as the scope's frequency readout
+    // (rising crossings of the mean, interpolated between samples)
+    const fm = sim.measureFrequency(v, t);
+    const freq = fm ? fm.frequency : null;
     return {
       min: round(min), max: round(max), mean: round(mean), pp: round(max - min),
       rms: round(Math.sqrt(sq / n)), first: round(v[0]), last: round(v[n - 1]), freq: round(freq),
