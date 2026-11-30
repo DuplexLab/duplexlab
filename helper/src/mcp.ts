@@ -77,7 +77,7 @@ Units are SI without prefixes: r in ohms, c in farads, l in henries, ts (time st
     async (a) => json(await link.call("probe", [a.target])), true);
 
   tool("record", "Record signals over simulated time",
-    `Runs the simulation and records signals over *simulated* time, then returns per signal the stats (min, max, mean, pp, rms, first, last, freq in Hz from midpoint crossings) and up to maxPoints samples {t, v} (t in seconds from the start of the recording). Starts the simulation if paused and pauses it again afterwards.
+    `Runs the simulation and records signals over *simulated* time, then returns per signal the stats (min, max, mean, pp, rms, first, last, freq in Hz from interpolated crossings of the mean: accurate, no need to recount) and up to maxPoints samples {t, v} (t in seconds from the start of the recording). Runs at full speed whatever the speed slider says (about a second for 20,000 time steps). Starts the simulation if paused and pauses it again afterwards.
 Example: signals ["V(out)", "I(#2)"], seconds 0.02, settle 0.1 skips the first 100 ms (start-up transients) and records 20 ms.
 Simulated time is not real time: 20 ms at a 1 µs time step is 20000 steps and can take seconds. Browsers slow down background tabs, so the DuplexLab tab should be visible.`,
     {

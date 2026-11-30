@@ -47,7 +47,7 @@ additions tidy and readable, and say what you changed.
 | `setCircuit(text, note, {fit})` | replaces the circuit, keeping the view (`fit:true` re-centers). Undoable. Accepts XML or the classic Falstad text format. If nothing could be read, it leaves the circuit unchanged and returns `ok:false` |
 | `changes()` | `{added:[lines], removed:[lines]}` since you last looked. A changed value shows up as one removed and one added line |
 | `probe(target)` | `id` → full part info. `'label'` → voltage at a labeled node. `'net 3'` → net voltage. `{x,y}` → voltage at that grid point |
-| `record(signals, seconds, {settle, maxPoints, timeout})` | promise. Skips `settle` seconds first (start-up transients, coupling caps charging), then records `seconds` of *simulated* time and returns, per signal, stats (min, max, mean, pp, rms, first, last, freq) plus up to `maxPoints` (default 200) samples. Use `maxPoints:0` for stats only. `timeout` = give up after that many seconds of real time |
+| `record(signals, seconds, {settle, maxPoints, timeout, realtime})` | promise. Skips `settle` seconds first (start-up transients, coupling caps charging), then records `seconds` of *simulated* time and returns, per signal, stats (min, max, mean, pp, rms, first, last, freq) plus up to `maxPoints` (default 200) samples. `freq` (Hz) is CircuitJS's own measurement, the same as the scope's frequency readout (rising crossings of the mean, interpolated between samples): trust it, no need to recount crossings. Use `maxPoints:0` for stats only. Runs at full speed, whatever the speed slider says (the slider stays where the human put it); `realtime:true` keeps the slider's speed, so the human can watch. `timeout` = give up after that many seconds of real time |
 | `run()`, `pause()`, `reset()`, `step(n)` | simulation control. `reset()` also clears a convergence error |
 | `fit()` | centers and zooms the view on the whole circuit |
 | `highlight(ids)`, `clearHighlight()` | select parts on the canvas |
@@ -142,7 +142,9 @@ If you need a part not listed here, the classic Falstad text format also works
 ## Gotchas
 
 - **Simulated time vs. real time.** `record(signals, 0.01)` means 10 ms of *simulated*
-  time. At a 5 µs step that's 2000 steps; long recordings at small steps take a while.
+  time. At a 5 µs step that's 2000 steps. `record` runs flat out (tens of thousands of steps
+  per second), so 10 ms at 1 µs takes about a second; a second of simulated time at 1 µs is
+  a million steps and takes a while.
 - `record` starts the simulation if it was paused, and pauses it again when done.
 - After an edit, `status().error` shows convergence failures. Fix the circuit (a floating
   node, a source shorted by a wire, a missing ground) and call `reset()`.
