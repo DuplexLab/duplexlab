@@ -21,10 +21,13 @@ update it when a decision changes.
     `git diff upstream/master...duplexlab`.
   - **Upstreaming:** each change worth offering gets an issue in the fork with the label
     `upstream` (the to-do list), holding the commit IDs and the draft PR text. To offer it:
-    branch `offer/<topic>` from `upstream/master`, cherry-pick the commits, push, open the PR
-    against `pfalstad/circuitjs1`, link it in the issue; close the issue when upstream merges
-    or declines. Ask the user before opening anything upstream. Don't write `#N` in commit
-    messages that go upstream (it would link to *their* issue N); use the issue's full URL.
+    branch `offer/<topic>` from `upstream/dev-ts` (Paul merges PRs into `dev-ts`, not `master`),
+    cherry-pick the commits, push, open the PR against `pfalstad/circuitjs1:dev-ts`, link it in
+    the issue; close the issue when upstream merges or declines. Ask the user before opening
+    anything upstream. Don't write `#N` in commit messages that go upstream (it would link to
+    *their* issue N); use the issue's full URL. In the fork's issues, write upstream references
+    as code (`` `pfalstad/circuitjs1#453` ``): a link shows up as "mentioned this" in the
+    upstream PR's timeline and stays there even after the link is edited out.
 
 Never put DuplexLab code into the fork, and never edit CircuitJS inside this repo's submodule
 checkout without committing it in the fork.
