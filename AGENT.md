@@ -57,7 +57,7 @@ additions tidy and readable, and say what you changed.
 | `scopes()`, `addScope(…)`, `setScope(…)`, `scopeAction(…)`, `readScope(…)`, `removeScope(i)`, `clearScopes()` | scopes: see [Scopes](#scopes). `scope(id)` = `addScope(id)` |
 | `properties(id)`, `setProperties(id, values, note)` | a part's edit-dialog fields (source waveform, frequency, …): see [Part properties](#part-properties). `'options'` instead of an id = the Other Options dialog |
 | `settings()`, `setSettings(values, note)` | time step, speed sliders, voltage range, display options: see [Settings](#settings) |
-| `showLabels(on, {nets})` | overlay: `#id` in yellow at each part, net numbers `n3` in blue at each post |
+| `showLabels(on, {nets})` | overlay: `#id` in yellow at each part, net numbers `n3` in blue at each post (darker amber and blue on a white background) |
 | `say(text)`, `unsay()` | a note box on the canvas, signed "Claude" |
 | `activity(n)` | recent actions: `{t, who: 'agent'|'human', what}` |
 | `screenshot()` | the canvas (circuit, scopes, overlay, note) as PNG: `{mimeType, width, height, data}` with base64 `data` |

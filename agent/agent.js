@@ -218,6 +218,17 @@
   }
 
   // ---------- overlay: part ids and net numbers ----------
+  // The tags sit on the circuit canvas, so their colors follow the canvas background (black, or
+  // white with Options > White Background), not the UI theme. Each tag clears 3:1 against that
+  // background and its text 4.5:1 against the tag (WCAG).
+  const TAG_COLORS = {
+    dark:  { id: { bg: "#ffc800", fg: "#000000" }, net: { bg: "#7ab8ff", fg: "#000000" } },
+    white: { id: { bg: "#8a5a00", fg: "#ffffff" }, net: { bg: "#0050b4", fg: "#ffffff" } },
+  };
+  function tagColors() {
+    const item = app.menus && app.menus.printableCheckItem;
+    return TAG_COLORS[item && item.getState() ? "white" : "dark"];
+  }
   function ensureOverlay() {
     if (overlay) return overlay;
     overlay = document.createElement("canvas");
@@ -248,7 +259,7 @@
       g.fillStyle = bg; g.fillRect(x - w / 2, y - 8, w, 16);
       g.fillStyle = fg; g.fillText(text, x, y);
     };
-    const list = elms();
+    const list = elms(), colors = tagColors();
     if (netsOn) {
       const seen = new Set();
       for (const ce of list) {
@@ -256,28 +267,30 @@
         for (let i = 0; i < n; i++) {
           const p = ce.getPost(i), node = ce.nodes[i]; if (!p || !node) continue;
           const key = p.x + "," + p.y; if (seen.has(key)) continue; seen.add(key);
-          tag("n" + node.index, sx(p.x) + 14, sy(p.y) - 12, "rgba(0,90,200,0.85)", "#fff");
+          tag("n" + node.index, sx(p.x) + 14, sy(p.y) - 12, colors.net.bg, colors.net.fg);
         }
       }
     }
     if (labelsOn) {
       list.forEach((ce, i) => {
         if (ce.getClassName() === "WireElm") return;
-        tag("#" + i, sx((ce.x + ce.x2) / 2), sy((ce.y + ce.y2) / 2) + 18, "rgba(255,200,0,0.92)", "#000");
+        tag("#" + i, sx((ce.x + ce.x2) / 2), sy((ce.y + ce.y2) / 2) + 18, colors.id.bg, colors.id.fg);
       });
     }
     g.restore();
   }
 
   // ---------- note box: short messages from the agent, visible to the human ----------
+  // An HTML element, so it takes CircuitJS's UI theme variables (light or dark); the fallbacks are
+  // the light theme's values, for a CircuitJS without them. The orange border marks it as Claude's.
   function ensureNote() {
     if (noteBox) return noteBox;
     noteBox = document.createElement("div");
     Object.assign(noteBox.style, {
       position: "fixed", left: "12px", top: "0px", maxWidth: "380px", zIndex: 60,
-      background: "rgba(30,30,40,0.94)", color: "#eee", font: "13px/1.4 system-ui, sans-serif",
+      background: "var(--surface, #ffffff)", color: "var(--text, #1f2328)", font: "13px/1.4 system-ui, sans-serif",
       padding: "8px 28px 8px 10px", borderRadius: "6px", border: "1px solid #d97757",
-      boxShadow: "0 2px 10px rgba(0,0,0,0.5)", display: "none", whiteSpace: "pre-wrap",
+      boxShadow: "var(--shadow, 0 8px 24px rgba(31,35,40,0.14), 0 1px 3px rgba(31,35,40,0.10))", display: "none", whiteSpace: "pre-wrap",
     });
     const x = document.createElement("span");
     x.textContent = "×";
@@ -1050,9 +1063,11 @@
         const r = cv.getBoundingClientRect(), n = noteBox.getBoundingClientRect();
         const k = r.width ? out.width / r.width : 1;
         g.save(); g.scale(k, k); g.translate(n.left - r.left, n.top - r.top);
-        g.fillStyle = "rgba(30,30,40,0.94)"; g.strokeStyle = "#d97757";
+        // the box's own computed colors, so the PNG matches the screen in either UI theme
+        const cs = getComputedStyle(noteBox);
+        g.fillStyle = cs.backgroundColor; g.strokeStyle = cs.borderTopColor;
         g.fillRect(0, 0, n.width, n.height); g.strokeRect(0.5, 0.5, n.width - 1, n.height - 1);
-        g.fillStyle = "#eee"; g.font = "13px system-ui, sans-serif"; g.textBaseline = "top";
+        g.fillStyle = cs.color; g.font = "13px system-ui, sans-serif"; g.textBaseline = "top";
         // same line breaks as the box: wrap by measured width
         const maxW = n.width - 38; let y = 8;
         for (const para of noteBox._body.textContent.split("\n")) {
